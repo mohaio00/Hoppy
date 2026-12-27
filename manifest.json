@@ -1,0 +1,13 @@
+{
+  "name": "Hoppy",
+  "short_name": "Hoppy",
+  "description": "Fast platformer with Hollow Knight-style wall climbing, swinging, breakable blocks, levels, and a custom builder.",
+  "start_url": "./game.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "192x192 512x512", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

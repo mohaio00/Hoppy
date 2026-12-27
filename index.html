@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hoppy — Play &amp; Download</title>
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/svg+xml" href="./icon.svg" />
+<meta name="theme-color" content="#0f172a" />
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 60%, #334155 100%);
+    color: #f8fafc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 18px;
+    text-align: center;
+  }
+  .card {
+    width: 100%;
+    max-width: 560px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 24px;
+    padding: 36px 26px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px);
+  }
+  .logo { width: 88px; height: 88px; border-radius: 22px; margin-bottom: 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.4); }
+  h1 { margin: 0; font-size: 48px; font-weight: 900; letter-spacing: -0.03em; }
+  p.sub { color: #cbd5e1; margin: 10px 0 26px; font-size: 15px; line-height: 1.5; }
+  .actions { display: flex; flex-direction: column; gap: 11px; max-width: 320px; margin: 0 auto; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px 20px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 800;
+    text-decoration: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform 0.08s, filter 0.12s;
+  }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:active { transform: scale(0.97); }
+  .btn-play { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #082f49; }
+  .btn-dl { background: rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+  .btn-install { background: rgba(52, 211, 153, 0.2); border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; display: none; }
+  .tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 24px; }
+  .tag { font-size: 12px; color: #94a3b8; background: rgba(255,255,255,0.06); padding: 5px 10px; border-radius: 999px; }
+  .hint { margin-top: 18px; font-size: 12px; color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img src="./icon.svg" alt="Hoppy icon" class="logo" />
+    <h1>Hoppy</h1>
+    <p class="sub">A fast platformer with wall-climbing, grappling swings, breakable blocks, Red Shards shop, and a custom level builder.</p>
+
+    <div class="actions">
+      <a class="btn btn-play" href="./game.html">Play in Browser</a>
+      <button id="installBtn" class="btn btn-install">Install App on Phone / PC</button>
+      <a class="btn btn-dl" href="./game.html" download="Hoppy.html">Download Hoppy.html</a>
+    </div>
+
+    <div class="tags">
+      <span class="tag">Infinite Mode</span>
+      <span class="tag">5 Levels</span>
+      <span class="tag">Swing Hook</span>
+      <span class="tag">Build &amp; Share</span>
+      <span class="tag">PC &amp; Mobile</span>
+    </div>
+    <p class="hint">On Android or PC Chrome, tap <strong>Install App</strong> (or Chrome menu → Add to Home Screen) to install Hoppy like a real app.</p>
+  </div>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  let deferredPrompt = null;
+  const installBtn = document.getElementById('installBtn');
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = 'inline-flex';
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.style.display = 'none';
+  });
+</script>
+</body>
+</html>
