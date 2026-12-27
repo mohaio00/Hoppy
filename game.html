@@ -1101,6 +1101,10 @@
           <option value="sunset">Sunset</option>
           <option value="forest">Forest</option>
           <option value="dawn">Dawn</option>
+          <option value="daytime">Daytime</option>
+          <option value="solar_eclipse">Solar Eclipse</option>
+          <option value="lunar_eclipse">Lunar Eclipse</option>
+          <option value="milky_way">Milky Way</option>
         </select>
       </div>
       <label class="setting-row" style="cursor:pointer;">
@@ -1252,26 +1256,74 @@
     applyTouchSettings();
   }
 
+  const skyStars = Array.from({ length: 70 }, (_, i) => ({
+    x: ((i * 197) % 1000) / 1000,
+    y: ((i * 353) % 720) / 1000,
+    r: i % 5 === 0 ? 2.1 : 1.2,
+    phase: i * 0.7
+  }));
+
+  const milkyWayStars = Array.from({ length: 220 }, (_, i) => {
+    const t = ((i * 73) % 1000) / 1000;
+    const spread = (((i * 199) % 1000) / 1000 - 0.5) * 0.34;
+    const bandY = 0.78 - t * 0.56 + spread;
+    return {
+      x: t,
+      y: Math.max(0.03, Math.min(0.95, bandY)),
+      r: i % 9 === 0 ? 2.4 : (i % 3 === 0 ? 1.5 : 0.9),
+      phase: i * 0.43,
+      tint: i % 4 === 0 ? '#bae6fd' : (i % 6 === 0 ? '#e9d5ff' : '#ffffff')
+    };
+  });
+
   const THEMES = {
     midnight: {
       stops: ['#0f172a', '#1e293b', '#334155', '#475569'],
       moon: '#fef3c7', glow: 'rgba(253, 230, 138, 0.35)',
-      ridgeBack: 'rgba(15, 23, 42, 0.45)', ridgeFront: 'rgba(15, 23, 42, 0.72)'
+      ridgeBack: 'rgba(15, 23, 42, 0.45)', ridgeFront: 'rgba(15, 23, 42, 0.72)',
+      kind: 'moon', stars: 0.55
     },
     sunset: {
       stops: ['#2e1065', '#7e22ce', '#ea580c', '#fbbf24'],
       moon: '#fef08a', glow: 'rgba(251, 146, 60, 0.45)',
-      ridgeBack: 'rgba(46, 16, 101, 0.45)', ridgeFront: 'rgba(28, 25, 23, 0.68)'
+      ridgeBack: 'rgba(46, 16, 101, 0.45)', ridgeFront: 'rgba(28, 25, 23, 0.68)',
+      kind: 'moon', stars: 0.15
     },
     forest: {
       stops: ['#052e16', '#064e3b', '#047857', '#34d399'],
       moon: '#d1fae5', glow: 'rgba(110, 231, 183, 0.35)',
-      ridgeBack: 'rgba(2, 44, 34, 0.5)', ridgeFront: 'rgba(6, 78, 59, 0.75)'
+      ridgeBack: 'rgba(2, 44, 34, 0.5)', ridgeFront: 'rgba(6, 78, 59, 0.75)',
+      kind: 'moon', stars: 0.35
     },
     dawn: {
       stops: ['#1e3a8a', '#3b82f6', '#93c5fd', '#fed7aa'],
       moon: '#fffbeb', glow: 'rgba(254, 215, 170, 0.5)',
-      ridgeBack: 'rgba(30, 58, 138, 0.32)', ridgeFront: 'rgba(30, 41, 59, 0.55)'
+      ridgeBack: 'rgba(30, 58, 138, 0.32)', ridgeFront: 'rgba(30, 41, 59, 0.55)',
+      kind: 'moon', stars: 0
+    },
+    daytime: {
+      stops: ['#0284c7', '#38bdf8', '#7dd3fc', '#e0f2fe'],
+      moon: '#fef08a', glow: 'rgba(253, 224, 71, 0.55)',
+      ridgeBack: 'rgba(14, 116, 144, 0.28)', ridgeFront: 'rgba(21, 128, 61, 0.45)',
+      kind: 'sun', stars: 0
+    },
+    solar_eclipse: {
+      stops: ['#030712', '#0f172a', '#1e1b4b', '#334155'],
+      moon: '#090d16', glow: 'rgba(251, 191, 36, 0.55)',
+      ridgeBack: 'rgba(9, 13, 22, 0.55)', ridgeFront: 'rgba(15, 23, 42, 0.82)',
+      kind: 'solar_eclipse', stars: 0.5
+    },
+    lunar_eclipse: {
+      stops: ['#09050d', '#2a0a18', '#450a0a', '#7f1d1d'],
+      moon: '#dc2626', glow: 'rgba(239, 68, 68, 0.42)',
+      ridgeBack: 'rgba(24, 9, 20, 0.55)', ridgeFront: 'rgba(15, 10, 20, 0.82)',
+      kind: 'lunar_eclipse', stars: 0.75
+    },
+    milky_way: {
+      stops: ['#030712', '#0b1126', '#1e1b4b', '#0f172a'],
+      moon: '#e2e8f0', glow: 'rgba(139, 92, 246, 0.35)',
+      ridgeBack: 'rgba(9, 13, 30, 0.55)', ridgeFront: 'rgba(15, 23, 42, 0.85)',
+      kind: 'milky_way', stars: 1
     }
   };
 
@@ -2705,23 +2757,85 @@
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, width, height);
 
-    const moonX = width * 0.78 - (cam.x * 0.015 % width);
-    const moonY = height * 0.22;
-    const glow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 150);
-    glow.addColorStop(0, th.glow);
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(moonX, moonY, 150, 0, Math.PI * 2);
-    ctx.fill();
+    if (th.kind === 'milky_way') {
+      const bandGrad = ctx.createLinearGradient(0, height * 0.88, width, height * 0.12);
+      bandGrad.addColorStop(0, 'rgba(56, 189, 248, 0.04)');
+      bandGrad.addColorStop(0.35, 'rgba(168, 85, 247, 0.22)');
+      bandGrad.addColorStop(0.55, 'rgba(226, 232, 240, 0.16)');
+      bandGrad.addColorStop(0.85, 'rgba(59, 130, 246, 0.14)');
+      bandGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.save();
+      ctx.translate(width * 0.5, height * 0.5);
+      ctx.rotate(-0.42);
+      ctx.fillStyle = bandGrad;
+      ctx.fillRect(-width, -height * 0.22, width * 2, height * 0.44);
+      ctx.restore();
 
-    ctx.fillStyle = th.moon;
-    ctx.beginPath();
-    ctx.arc(moonX, moonY, 24, 0, Math.PI * 2);
-    ctx.fill();
+      for (const s of milkyWayStars) {
+        const sx = ((s.x * width - cam.x * 0.03) % width + width) % width;
+        const sy = s.y * height;
+        const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(globalTime * 2.4 + s.phase));
+        ctx.globalAlpha = tw;
+        ctx.fillStyle = s.tint;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (th.stars > 0) {
+      for (const s of skyStars) {
+        const sx = ((s.x * width - cam.x * 0.02) % width + width) % width;
+        const sy = s.y * height;
+        const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(globalTime * 2.1 + s.phase));
+        ctx.globalAlpha = th.stars * tw;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    if (th.kind !== 'milky_way') {
+      const bodyX = width * 0.78 - (cam.x * 0.015 % width);
+      const bodyY = height * 0.22;
+      const glow = ctx.createRadialGradient(bodyX, bodyY, 8, bodyX, bodyY, 155);
+      glow.addColorStop(0, th.glow);
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(bodyX, bodyY, 155, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (th.kind === 'solar_eclipse') {
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.95)';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.arc(bodyX, bodyY, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#070b14';
+        ctx.beginPath();
+        ctx.arc(bodyX, bodyY, 24, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (th.kind === 'lunar_eclipse') {
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath();
+        ctx.arc(bodyX, bodyY, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.35)';
+        ctx.beginPath();
+        ctx.arc(bodyX - 5, bodyY - 5, 13, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = th.moon;
+        ctx.beginPath();
+        ctx.arc(bodyX, bodyY, th.kind === 'sun' ? 28 : 24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     for (const c of clouds) {
-      ctx.fillStyle = `rgba(255, 255, 255, ${c.alpha})`;
+      ctx.fillStyle = `rgba(255, 255, 255, ${th.kind === 'daytime' ? Math.min(0.55, c.alpha * 2.6) : c.alpha})`;
       ctx.beginPath();
       ctx.roundRect(c.x, c.y, c.w, c.h, c.h / 2);
       ctx.fill();
