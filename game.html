@@ -371,6 +371,35 @@
     background: rgba(225, 29, 72, 0.68);
     border-color: rgba(253, 164, 175, 0.55);
   }
+  .touch-btn.action-slash {
+    width: 52px;
+    height: 52px;
+    background: rgba(126, 34, 206, 0.68);
+    border-color: rgba(216, 180, 254, 0.55);
+  }
+  @media (max-width: 430px) {
+    .touch-cluster { gap: 5px; }
+    .touch-btn.joystick { width: 100px; height: 100px; }
+  }
+  .touch-btn.joystick {
+    width: 112px;
+    height: 112px;
+    flex: none;
+    touch-action: none;
+  }
+  .touch-btn.joystick:active, .touch-btn.joystick.pressed {
+    background: rgba(15, 23, 42, 0.58);
+  }
+  .touch-btn.joystick:not(.free-pos):active, .touch-btn.joystick:not(.free-pos).pressed { transform: none; }
+  .stick-knob {
+    width: 44%;
+    height: 44%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff, #94a3b8);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+  }
+  .joystick.pressed .stick-knob { background: radial-gradient(circle at 35% 30%, #fff, #38bdf8); }
   .touch-controls.swapped {
     flex-direction: row-reverse;
   }
@@ -888,6 +917,9 @@
     <button class="tool-btn" data-tool="ice"><span class="tool-swatch" style="background:#67e8f9;"></span>Ice</button>
     <button class="tool-btn" data-tool="bounce"><span class="tool-swatch" style="background:#4ade80;"></span>Bounce</button>
     <button class="tool-btn" data-tool="spike"><span class="tool-swatch" style="background:#f43f5e;"></span>Spike</button>
+    <button class="tool-btn" data-tool="saw_h"><span class="tool-swatch" style="background:#cbd5e1; border-radius:50%;"></span>Saw ↔</button>
+    <button class="tool-btn" data-tool="saw_v"><span class="tool-swatch" style="background:#cbd5e1; border-radius:50%;"></span>Saw ↕</button>
+    <button class="tool-btn" data-tool="blob"><span class="tool-swatch" style="background:#84cc16; border-radius:6px 6px 2px 2px;"></span>Blob</button>
     <button class="tool-btn" data-tool="orb"><span class="tool-swatch" style="background:#38bdf8; border-radius:50%;"></span>Dash Orb</button>
     <button class="tool-btn" data-tool="anchor"><span class="tool-swatch" style="background:radial-gradient(circle, #fff 30%, #f43f5e 38%); border-radius:50%;"></span>Swing Orb</button>
     <button class="tool-btn" data-tool="jump_orb"><span class="tool-swatch" style="background:radial-gradient(circle, #0f172a 30%, #a855f7 38%); border-radius:50%;"></span>Jump Orb</button>
@@ -904,19 +936,19 @@
   <!-- Touch Controls -->
   <div id="touchControls" class="touch-controls show-touch">
     <div class="touch-cluster">
-      <button class="touch-btn" id="touchLeft" aria-label="Move Left">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-        <span class="key-badge" id="badgeLeft">A</span>
-      </button>
-      <button class="touch-btn" id="touchRight" aria-label="Move Right">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-        <span class="key-badge" id="badgeRight">D</span>
-      </button>
+      <div class="touch-btn joystick" id="touchStick" role="group" aria-label="Movement joystick">
+        <span class="stick-knob" id="stickKnob"></span>
+        <span class="key-badge"><span id="badgeLeft">A</span> / <span id="badgeRight">D</span></span>
+      </div>
     </div>
     <div class="touch-cluster">
       <button class="touch-btn action-hook" id="touchHook" aria-label="Swing Hook">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4" fill="#fff" stroke="#fda4af"/><path d="M12 11v7a3 3 0 0 1-6 0"/></svg>
         <span class="key-badge" id="badgeHook">F</span>
+      </button>
+      <button class="touch-btn action-slash" id="touchSlash" aria-label="Slash">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 19L17 7" stroke-width="4"/><path d="M4 8c7-6 16-3 17 6"/></svg>
+        <span class="key-badge" id="badgeSlash">J</span>
       </button>
       <button class="touch-btn action-dash" id="touchDash" aria-label="Dash">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 17 11 12 6 7"/><polyline points="13 17 18 12 13 7"/></svg>
@@ -960,6 +992,14 @@
       <span class="field-label">Head &amp; Body Color</span>
       <div class="swatch-row" id="colorSwatches">
         <input type="color" id="colorPickerInput" value="#f8fafc" title="Pick any color" />
+      </div>
+
+      <span class="field-label">Glow Sword</span>
+      <div class="swatch-row">
+        <input type="color" id="swordColorInput" value="#c084fc" title="Pick sword color" style="width:44px; height:32px; background:transparent; border:0;" />
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;">
+          <input type="checkbox" id="swordRandomInput" /> Random color every swing
+        </label>
       </div>
 
       <span class="field-label">Hat</span>
@@ -1097,6 +1137,7 @@
       <div class="setting-row"><span>Jump / Double Jump</span><button class="keybind-btn" data-bind="jump">Space</button></div>
       <div class="setting-row"><span>Dash</span><button class="keybind-btn" data-bind="dash">Shift</button></div>
       <div class="setting-row"><span>Swing Hook</span><button class="keybind-btn" data-bind="hook">F</button></div>
+      <div class="setting-row"><span>Slash / Pogo</span><button class="keybind-btn" data-bind="slash">J</button></div>
       <div class="setting-row"><span>Restart</span><button class="keybind-btn" data-bind="restart">R</button></div>
       <div class="row-actions" style="margin-bottom:8px;">
         <button id="btnResetKeys" class="btn">Reset Keybinds</button>
@@ -1203,6 +1244,7 @@
       jump: 'Space',
       dash: 'ShiftLeft',
       hook: 'KeyF',
+      slash: 'KeyJ',
       restart: 'KeyR'
     }
   });
@@ -1212,9 +1254,11 @@
     jump: 'Space',
     dash: 'ShiftLeft',
     hook: 'KeyF',
+    slash: 'KeyJ',
     restart: 'KeyR'
   };
   if (!settings.keybinds) settings.keybinds = { ...DEFAULT_KEYBINDS };
+  if (!settings.keybinds.slash) settings.keybinds.slash = DEFAULT_KEYBINDS.slash;
 
   // Auto-detect PC vs Mobile
   const isPC = window.matchMedia('(pointer: fine)').matches && !('ontouchstart' in window && navigator.maxTouchPoints > 1);
@@ -1250,11 +1294,13 @@
     document.getElementById('badgeJump').textContent = formatKeyCode(kb.jump);
     document.getElementById('badgeDash').textContent = formatKeyCode(kb.dash);
     document.getElementById('badgeHook').textContent = formatKeyCode(kb.hook);
+    document.getElementById('badgeSlash').textContent = formatKeyCode(kb.slash);
     controlsHint.innerHTML =
       `<kbd>${formatKeyCode(kb.left)}/${formatKeyCode(kb.right)}</kbd> Move &nbsp; ` +
       `<kbd>${formatKeyCode(kb.jump)}</kbd> Jump / Double &nbsp; ` +
       `<kbd>${formatKeyCode(kb.dash)}</kbd> Dash &nbsp; ` +
       `<kbd>${formatKeyCode(kb.hook)}/Click</kbd> Hook &nbsp; ` +
+      `<kbd>${formatKeyCode(kb.slash)}</kbd> Slash &nbsp; <kbd>S+${formatKeyCode(kb.slash)}</kbd> Pogo &nbsp; ` +
       `<kbd>${formatKeyCode(kb.restart)}</kbd> Restart`;
   }
   function saveSettings() {
@@ -1408,6 +1454,14 @@
       if (type === 'jump') {
         this.tone(240, 580, 0.13, 'triangle', 0.18);
         this.tone(480, 780, 0.09, 'sine', 0.09, 0.01);
+      } else if (type === 'slash') {
+        this.tone(900, 220, 0.09, 'sawtooth', 0.06);
+      } else if (type === 'splat') {
+        this.tone(320, 70, 0.14, 'triangle', 0.2);
+        this.tone(700, 180, 0.08, 'sawtooth', 0.07);
+      } else if (type === 'pogo') {
+        this.tone(1250, 1700, 0.08, 'square', 0.07);
+        this.tone(300, 620, 0.12, 'triangle', 0.15);
       } else if (type === 'land') {
         this.tone(135, 62, 0.07, 'triangle', 0.11);
       } else if (type === 'walljump') {
@@ -1819,6 +1873,48 @@
   const particles = [];
   const afterimages = [];
 
+  // Polished FX: shockwave rings + trail timer
+  const rings = [];
+  let trailTimer = 0;
+
+  function spawnRing(x, y, color, from = 6, to = 40, life = 0.28, width = 3, squash = 1) {
+    if (!settings.particles) return;
+    rings.push({ x, y, color, from, to, life, maxLife: life, width, squash });
+  }
+
+  // Speed lines / sparks that fly in one direction and stretch with speed
+  function spawnStreaks(x, y, dirX, dirY, color, count, speed = 260, spread = 0.5) {
+    if (!settings.particles) return;
+    const base = Math.atan2(dirY, dirX);
+    for (let i = 0; i < count; i++) {
+      const a = base + (Math.random() - 0.5) * spread * 2;
+      const sp = speed * (0.5 + Math.random() * 0.8);
+      const life = 0.16 + Math.random() * 0.16;
+      particles.push({
+        x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 22,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life, maxLife: life, size: 1.5 + Math.random() * 1.5, color, streak: true
+      });
+    }
+  }
+
+  // Solid-color ghost of the character (current hat and wings included)
+  function addAfterimage(color, life = 0.26) {
+    if (!settings.trail) return;
+    const img = document.createElement('canvas');
+    img.width = img.height = 120 * dpr;
+    const g = img.getContext('2d');
+    g.scale(dpr, dpr);
+    drawCharacter(g, 60, 64, player.facing, player.scaleX, player.scaleY,
+      customization, globalTime, player.vy, player.grounded, player.runCycle, 1);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = color;
+    g.fillRect(0, 0, img.width, img.height);
+    afterimages.push({ x: player.x + player.w / 2, y: player.y + player.h / 2, img, life, maxLife: life });
+  }
+
   // Stars / Clouds
   const clouds = Array.from({ length: 14 }, (_, i) => ({
     x: Math.random() * 1800,
@@ -1844,6 +1940,289 @@
   let jumpJustPressed = false;
   let jumpJustReleased = false;
   let dashJustPressed = false;
+
+  // --- Saws & Blobs ---
+  const mobs = new Map(); // key -> live position of a moving hazard
+  const MOB = { sawSpeed: 115, sawRange: 3 * TILE, blobSpeed: 55 };
+  let mobRand = Math.random;
+
+  const isMob = t => t === 'saw_h' || t === 'saw_v' || t === 'blob';
+
+  function getMob(k, type) {
+    let m = mobs.get(k);
+    if (m && m.type === type) return m;
+    const [gx, gy] = parseKey(k);
+    let axis = type === 'saw_h' ? 'x' : 'y';
+    if (type === 'blob') {
+      // On a floor or ceiling: walk sideways. Stuck to a wall: climb up and down.
+      if (isSolid(gx, gy + 1) || isSolid(gx, gy - 1)) axis = 'x';
+      else if (isSolid(gx - 1, gy) || isSolid(gx + 1, gy)) axis = 'y';
+      else axis = null;
+    }
+    let side = null;
+    if (type === 'blob') {
+      if (axis === 'x') side = isSolid(gx, gy + 1) ? [0, 1] : [0, -1];
+      else if (axis === 'y') side = isSolid(gx - 1, gy) ? [-1, 0] : [1, 0];
+    }
+    const x = gx * TILE + TILE / 2, y = gy * TILE + TILE / 2;
+    m = { type, axis, side, x, y, homeX: x, homeY: y, dir: 1, dead: false };
+    mobs.set(k, m);
+    return m;
+  }
+
+  function updateMobs(dt) {
+    for (const [k, type] of activeMap()) {
+      if (!isMob(type)) continue;
+      const m = getMob(k, type);
+      if (m.dead || !m.axis || Math.abs(m.homeX - player.x) > 1400) continue;
+      const blob = type === 'blob';
+      const step = (blob ? MOB.blobSpeed : MOB.sawSpeed) * m.dir * dt;
+      const nx = m.x + (m.axis === 'x' ? step : 0);
+      const ny = m.y + (m.axis === 'y' ? step : 0);
+      const half = 16;
+      const aheadX = Math.floor((nx + (m.axis === 'x' ? m.dir * half : 0)) / TILE);
+      const aheadY = Math.floor((ny + (m.axis === 'y' ? m.dir * half : 0)) / TILE);
+      let turn = isSolid(aheadX, aheadY) || activeMap().get(tileKey(aheadX, aheadY)) === 'spike';
+      if (blob) {
+        // Never crawl off the surface it is stuck to
+        turn = turn || !isSolid(aheadX + m.side[0], aheadY + m.side[1]);
+      } else {
+        turn = turn || Math.abs(nx - m.homeX) > MOB.sawRange || Math.abs(ny - m.homeY) > MOB.sawRange;
+      }
+      if (turn) m.dir *= -1;
+      else { m.x = nx; m.y = ny; }
+    }
+  }
+
+  function mobTouches(m, left, top, right, bottom, radius) {
+    const cx = Math.max(left, Math.min(m.x, right));
+    const cy = Math.max(top, Math.min(m.y, bottom));
+    return Math.hypot(m.x - cx, m.y - cy) < radius;
+  }
+
+  function checkMobs() {
+    for (const [k, type] of activeMap()) {
+      if (!isMob(type)) continue;
+      const m = getMob(k, type);
+      if (m.dead) continue;
+      const radius = type === 'blob' ? 12 : 15;
+      if (mobTouches(m, player.x + 2, player.y + 2, player.x + player.w - 2, player.y + player.h - 2, radius)) return true;
+    }
+    return false;
+  }
+
+  function pogoBounce(surfaceY) {
+    slash.hit = true;
+    player.y = Math.min(player.y, surfaceY - player.h - 1);
+    player.vy = -SLASH.pogoSpeed;
+    player.grounded = false;
+    player.canDash = true;
+    player.dashTimer = 0;
+    player.scaleX = 0.78;
+    player.scaleY = 1.25;
+    hitstopTimer = 0.05;
+    AudioFX.play('pogo');
+    const hx = player.x + player.w / 2;
+    spawnRing(hx, surfaceY, '#ffffff', 4, 34, 0.22, 3.5, 0.5);
+    spawnStreaks(hx, surfaceY, 0, -1, slash.color, 12, 320, 1.2);
+    spawnParticles(hx, surfaceY, '#ffffff', 6, 150, 2.5);
+  }
+
+  // Sword against blobs and saws
+  function slashMobs() {
+    let left, right, top, bottom;
+    if (slash.down) {
+      left = player.x - 10; right = player.x + player.w + 10;
+      top = player.y + player.h - 8; bottom = player.y + player.h + 36;
+    } else {
+      const cx = player.x + player.w / 2;
+      left = slash.facing > 0 ? cx : cx - 54; right = left + 54;
+      top = player.y - 8; bottom = player.y + player.h + 4;
+    }
+    for (const [k, type] of activeMap()) {
+      if (!isMob(type)) continue;
+      const m = getMob(k, type);
+      if (m.dead || !mobTouches(m, left, top, right, bottom, 16)) continue;
+      if (type === 'blob') {
+        m.dead = true;
+        addShards(1);
+        spawnRing(m.x, m.y, '#d9f99d', 8, 36, 0.28, 3);
+        spawnParticles(m.x, m.y, '#84cc16', 16, 190, 4);
+        spawnParticles(m.x, m.y, '#f43f5e', 4, 120, 3);
+        AudioFX.play('splat');
+        hitstopTimer = 0.04;
+      }
+      if (slash.down && !slash.hit) pogoBounce(m.y - (type === 'blob' ? 8 : 15));
+    }
+  }
+
+  function drawMobs() {
+    for (const [k, type] of activeMap()) {
+      if (!isMob(type)) continue;
+      let x, y, m = null;
+      if (subMode === 'build') {
+        const [gx, gy] = parseKey(k);
+        x = gx * TILE + TILE / 2; y = gy * TILE + TILE / 2;
+      } else {
+        m = getMob(k, type);
+        if (m.dead) continue;
+        x = m.x; y = m.y;
+      }
+      x -= cam.x; y -= cam.y;
+      if (x < -40 || x > width + 40 || y < -40 || y > height + 40) continue;
+      ctx.save();
+      ctx.translate(x, y);
+      if (type === 'blob') {
+        if (m && m.side && m.side[0]) ctx.rotate(m.side[0] > 0 ? -Math.PI / 2 : Math.PI / 2);
+        else if (m && m.side && m.side[1] < 0) ctx.rotate(Math.PI);
+        const wob = Math.sin(globalTime * 7 + x * 0.01 + k.length) * 0.09;
+        ctx.translate(0, 18);
+        ctx.scale(1 + wob, 1 - wob);
+        ctx.fillStyle = '#84cc16';
+        ctx.strokeStyle = '#3f6212';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-17, 0);
+        ctx.bezierCurveTo(-18, -32, 18, -32, 17, 0);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.beginPath(); ctx.ellipse(-6, -17, 4.5, 2.6, -0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1a2e05';
+        ctx.beginPath(); ctx.arc(-4, -9, 2.4, 0, Math.PI * 2); ctx.arc(6, -9, 2.4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.rotate(globalTime * 9);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = 0; i < 20; i++) {
+          const r = i % 2 ? 13 : 19;
+          const a = i * Math.PI / 10;
+          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-1.5, -11, 3, 4);
+        ctx.fillRect(-1.5, 7, 3, 4);
+      }
+      ctx.restore();
+    }
+  }
+
+  // Red screen edges after dying
+  const HURT_TIME = 0.8;
+  let hurtTimer = 0;
+
+  function drawHurt() {
+    if (hurtTimer <= 0) return;
+    const a = Math.pow(hurtTimer / HURT_TIME, 1.4);
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    ctx.scale(width / 2, height / 2);
+    const g = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1.42);
+    g.addColorStop(0, 'rgba(153, 0, 0, 0)');
+    g.addColorStop(0.45, `rgba(170, 8, 20, ${0.55 * a})`);
+    g.addColorStop(1, `rgba(90, 0, 8, ${0.95 * a})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+
+  // Glow Sword slash + pogo
+  const SLASH = { duration: 0.18, active: 0.15, cooldown: 0.28, pogoSpeed: 620 };
+  const SWORD_COLORS = ['#f43f5e', '#fb923c', '#fde047', '#4ade80', '#22d3ee', '#60a5fa', '#c084fc', '#f472b6'];
+  const slash = { time: 0, cooldown: 0, down: false, facing: 1, color: '#c084fc', hit: false };
+  let slashQueued = false;
+
+  function updateSlash(dt) {
+    if (slash.time > 0) slash.time -= dt;
+    if (slash.cooldown > 0) slash.cooldown -= dt;
+
+    if (slashQueued && slash.cooldown <= 0) {
+      slash.time = SLASH.duration;
+      slash.cooldown = SLASH.cooldown;
+      slash.down = !player.grounded && keys.down;
+      slash.facing = player.facing;
+      slash.hit = false;
+      if (customization.swordRandom) {
+        const others = SWORD_COLORS.filter(c => c !== slash.color);
+        slash.color = others[Math.floor(Math.random() * others.length)];
+      } else {
+        slash.color = customization.swordColor || '#c084fc';
+      }
+      AudioFX.play('slash');
+    }
+    slashQueued = false;
+
+    if (slash.time < SLASH.duration - SLASH.active) return;
+    slashMobs();
+    // Pogo: a downward slash that touches spikes bounces you up
+    if (!slash.down || slash.hit) return;
+    const left = player.x - 10, right = player.x + player.w + 10;
+    const top = player.y + player.h - 8, bottom = player.y + player.h + 36;
+    const map = activeMap();
+    for (let gy = Math.floor(top / TILE); gy <= Math.floor(bottom / TILE); gy++) {
+      for (let gx = Math.floor(left / TILE); gx <= Math.floor(right / TILE); gx++) {
+        if (map.get(tileKey(gx, gy)) !== 'spike') continue;
+        const sx = gx * TILE + 4, sy = gy * TILE + 12;
+        if (right < sx || left > sx + TILE - 8 || bottom < sy || top > gy * TILE + TILE) continue;
+        pogoBounce(sy + 6);
+        return;
+      }
+    }
+  }
+
+  // Smear-frame swing: one thick crescent that thins out, then the glow stick
+  function drawSlash() {
+    if (slash.time <= 0) return;
+    const t = 1 - slash.time / SLASH.duration;
+    ctx.save();
+    ctx.translate(player.x - cam.x + player.w / 2, player.y - cam.y + player.h / 2);
+    if (slash.down) ctx.rotate(Math.PI / 2);
+    else ctx.scale(slash.facing, 1);
+    if (slash.down && slash.facing < 0) ctx.scale(1, -1);
+
+    const sweep = Math.min(1, t / 0.3);
+    const tail = Math.max(0, (t - 0.3) / 0.7);
+    const from = -1.45 + tail * 2.2, to = -1.45 + sweep * 2.9;
+    const R = 46, thick = 22 * (1 - tail * 0.85);
+    ctx.globalAlpha = 1 - tail * 0.8;
+    ctx.shadowColor = slash.color;
+    ctx.shadowBlur = 18;
+    const crescent = (radius, depth, color) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i <= 14; i++) {
+        const a = from + (to - from) * i / 14;
+        ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+      }
+      for (let i = 14; i >= 0; i--) {
+        const a = from + (to - from) * i / 14;
+        const r = radius - Math.sin(Math.PI * i / 14) * depth;
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+    };
+    crescent(R, thick, slash.color);
+    crescent(R - 2, thick * 0.45, '#ffffff');
+
+    // The glow stick itself
+    ctx.lineCap = 'round';
+    for (const [w, color] of [[6, slash.color], [2.5, '#ffffff']]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(to) * 14, Math.sin(to) * 14);
+      ctx.lineTo(Math.cos(to) * R, Math.sin(to) * R);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // Editor pointer state
   let isDrawing = false;
@@ -1962,6 +2341,8 @@
     infRand = makeSeededRand(currentInfSeed);
     updateSeedUI();
     infTiles.clear();
+    mobs.clear();
+    mobRand = makeSeededRand(currentInfSeed + ':mobs');
     orbRespawns.clear();
     jumpOrbRespawns.clear();
     crumbleTimers.clear();
@@ -2072,6 +2453,12 @@
             infTiles.set(tileKey(infGenX + Math.floor(gap / 2), Math.min(infLastY, nextY) - 1), 'orb');
           }
         }
+        if (infGenX > 24) {
+          const spot = tileKey(startX + len - 2, nextY - 1);
+          if (!isCrumbleChunk && len >= 4 && !infTiles.has(spot) && mobRand() < 0.55) infTiles.set(spot, 'blob');
+          const air = tileKey(infGenX + Math.floor(gap / 2), Math.min(infLastY, nextY) - 3);
+          if (gap >= 3 && !infTiles.has(air) && mobRand() < 0.5) infTiles.set(air, mobRand() < 0.5 ? 'saw_h' : 'saw_v');
+        }
         infGenX = startX + len;
         infLastY = nextY;
       }
@@ -2084,7 +2471,7 @@
     const pruneBefore = safeTileX - 28;
     for (const key of infTiles.keys()) {
       const [gx] = parseKey(key);
-      if (gx < pruneBefore) infTiles.delete(key);
+      if (gx < pruneBefore) { infTiles.delete(key); mobs.delete(key); }
     }
   }
 
@@ -2105,6 +2492,7 @@
   // --- Custom Level Loading / Encoding ---
   function loadBuildData(data) {
     levelInMap = LEVELS.includes(data);
+    mobs.clear();
     customTiles.clear();
     orbRespawns.clear();
     jumpOrbRespawns.clear();
@@ -2161,6 +2549,7 @@
   // --- Player Reset & Respawn ---
   function respawnPlayer(playSound = true, fullReset = false) {
     if (playSound) AudioFX.play('die');
+    hurtTimer = playSound ? HURT_TIME : 0;
     if (playSound) {
       spawnParticles(player.x + player.w / 2, player.y + player.h / 2, customization.color, 18, 220, 4.5);
       screenShake(7, 0.2);
@@ -2170,6 +2559,7 @@
     crumbleTimers.clear();
     crumbleBroken.clear();
     if (fullReset) {
+      mobs.clear();
       collectedStars.clear();
       player.activeCheckpointKey = null;
       player.checkpointX = null;
@@ -2195,7 +2585,12 @@
       }
     }
     grapple.active = false;
+    slash.time = 0;
+    slash.cooldown = 0;
+    slashQueued = false;
     afterimages.length = 0;
+    rings.length = 0;
+    trailTimer = 0;
     player.vx = 0;
     player.vy = 0;
     player.grounded = false;
@@ -2220,6 +2615,7 @@
   function updatePlayer(dt) {
     if (levelCleared) return;
     runTimer += dt;
+    updateMobs(dt);
 
     // Input direction
     const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -2275,7 +2671,10 @@
         player.dashTimer = 0;
         player.canDash = true;
         AudioFX.play('hook');
-        spawnParticles(grapple.x, grapple.y, '#fda4af', 8, 120, 3);
+        spawnRing(grapple.x, grapple.y, '#ffffff', 10, 34, 0.25, 3);
+        spawnRing(grapple.x, grapple.y, '#fb7185', 16, 52, 0.38, 2);
+        spawnParticles(grapple.x, grapple.y, '#fda4af', 10, 140, 3);
+        grapple.time = 0;
       }
     } else if (grapple.active) {
       const tx = Math.cos(grapple.angle);
@@ -2286,10 +2685,18 @@
       player.canDash = true;
       grapple.active = false;
       AudioFX.play('release');
+      spawnRing(pCx, pCy, '#fecdd3', 6, 30, 0.24, 2.5);
+      spawnStreaks(pCx, pCy, -player.vx, -player.vy, '#fda4af', 8, 220, 0.4);
     }
 
     // Active Pendulum Swing step
     if (grapple.active) {
+      grapple.time = (grapple.time || 0) + dt;
+      trailTimer -= dt;
+      if (trailTimer <= 0 && Math.abs(grapple.angVel * grapple.len) > 330) {
+        trailTimer = 0.055;
+        addAfterimage('#fb7185', 0.22);
+      }
       const angAcc = (-PHYSICS.gravity * Math.sin(grapple.angle)) / grapple.len + (moveDir * 8.5);
       grapple.angVel += angAcc * dt;
       grapple.angVel *= 0.994;
@@ -2333,6 +2740,8 @@
         grapple.active = false;
         player.vy = Math.min(player.vy, -PHYSICS.jumpSpeed * 0.9);
         AudioFX.play('jump');
+        spawnRing(player.x + player.w / 2, player.y + player.h / 2, '#fecdd3', 8, 36, 0.26, 3);
+        spawnStreaks(player.x + player.w / 2, player.y + player.h, 0, 1, '#fda4af', 8, 220, 0.6);
       }
 
       if (mode === 'infinite') {
@@ -2361,18 +2770,23 @@
       screenShake(4.5, 0.11);
       hitstopTimer = 0.028;
       AudioFX.play('dash');
-      spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#38bdf8', 10, 150, 3.5);
+      const dcx = player.x + player.w / 2, dcy = player.y + player.h / 2;
+      spawnRing(dcx, dcy, '#e0f2fe', 8, 46, 0.26, 3.5);
+      spawnStreaks(dcx, dcy, -player.dashDir, 0, '#7dd3fc', 12, 330, 0.35);
+      spawnParticles(dcx, dcy, '#38bdf8', 8, 130, 3);
+      addAfterimage('#e0f2fe', 0.3);
+      trailTimer = 0.035;
     }
 
     if (player.dashTimer > 0) {
       player.dashTimer -= dt;
       // Subtle arc physics during dash so it never feels stiff or flat
       player.vy = Math.min(PHYSICS.maxFall, player.vy + PHYSICS.gravity * 0.22 * dt);
-      if (settings.trail) {
-        afterimages.push({
-          x: player.x, y: player.y, facing: player.facing,
-          life: 0.18, maxLife: 0.18
-        });
+      trailTimer -= dt;
+      if (trailTimer <= 0) {
+        trailTimer = 0.035;
+        addAfterimage('#38bdf8', 0.28);
+        spawnStreaks(player.x + player.w / 2, player.y + player.h / 2, -player.dashDir, 0, '#bae6fd', 2, 180, 0.12);
       }
       if (player.dashTimer <= 0) {
         // Smooth follow-through momentum totaling ~4 to 4.5 blocks
@@ -2426,7 +2840,7 @@
         player.scaleX = 0.76;
         player.scaleY = 1.28;
         AudioFX.play('jump');
-        spawnDust(player.x + player.w / 2, player.y + player.h, (Math.random() - 0.5) * 60, -20);
+        for (let i = -2; i <= 2; i++) spawnDust(player.x + player.w / 2 + i * 4, player.y + player.h, i * 28, -12 - Math.random() * 14);
       } else if (player.wallDir !== 0) {
         // Crisp Hollow Knight-style wall jump
         player.vx = -player.wallDir * PHYSICS.wallJumpX;
@@ -2440,7 +2854,9 @@
         player.scaleY = 1.28;
         AudioFX.play('walljump');
         const wx = player.wallDir === 1 ? player.x + player.w : player.x;
-        spawnParticles(wx, player.y + player.h * 0.5, '#e2e8f0', 7, 130, 3);
+        spawnRing(wx, player.y + player.h * 0.6, '#e2e8f0', 4, 22, 0.22, 2);
+        spawnStreaks(wx, player.y + player.h * 0.5, -player.wallDir, 0.4, '#f8fafc', 6, 200, 0.7);
+        spawnParticles(wx, player.y + player.h * 0.5, '#e2e8f0', 6, 110, 3);
       } else if (player.bonusJumps > 0) {
         // Double jump ONLY from a collected purple Jump Orb
         player.bonusJumps -= 1;
@@ -2450,7 +2866,12 @@
         player.scaleX = 0.74;
         player.scaleY = 1.3;
         AudioFX.play('jump');
-        spawnParticles(player.x + player.w / 2, player.y + player.h, '#c084fc', 12, 160, 4);
+        const jx = player.x + player.w / 2, jy = player.y + player.h;
+        spawnRing(jx, jy, '#e9d5ff', 6, 40, 0.32, 3.5, 0.4);
+        spawnRing(jx, jy + 4, '#a855f7', 4, 28, 0.4, 2.5, 0.4);
+        spawnStreaks(jx, jy, 0, 1, '#d8b4fe', 10, 220, 0.8);
+        spawnParticles(jx, jy, '#c084fc', 8, 120, 3);
+        addAfterimage('#c084fc', 0.3);
       }
     }
 
@@ -2480,6 +2901,8 @@
         AudioFX.play('land');
         spawnDust(player.x + player.w / 2, player.y + player.h, -35, -18);
         spawnDust(player.x + player.w / 2, player.y + player.h, 35, -18);
+        spawnDust(player.x + 4, player.y + player.h, -65, -8);
+        spawnDust(player.x + player.w - 4, player.y + player.h, 65, -8);
       }
     }
 
@@ -2490,12 +2913,19 @@
 
     // Subtle run cycle & squash/stretch relax
     if (player.grounded && Math.abs(player.vx) > 25) {
+      const prevStep = Math.floor(player.runCycle * 1.15 / Math.PI);
       player.runCycle += dt * (Math.abs(player.vx) * 0.045);
+      if (Math.floor(player.runCycle * 1.15 / Math.PI) !== prevStep) {
+        spawnDust(player.x + player.w / 2 - player.facing * 6, player.y + player.h, -player.facing * 35, -16);
+      }
     } else {
       player.runCycle = 0;
     }
     player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 16);
     player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 16);
+
+    // Slash first, so a pogo saves you before the spike check
+    updateSlash(dt);
 
     // Check Orbs, Spikes, Goal
     checkInteractions(dt);
@@ -2594,6 +3024,7 @@
   }
 
   function checkInteractions(dt) {
+    if (checkMobs()) { respawnPlayer(true); return; }
     // Tick orb respawns
     for (const [k, t] of orbRespawns.entries()) {
       if (t - dt <= 0) orbRespawns.delete(k);
@@ -2671,6 +3102,7 @@
             jumpOrbRespawns.set(k, 2.2);
             AudioFX.play('jump_orb');
             spawnParticles(jx, jy, '#a855f7', 12, 165, 4);
+            spawnRing(jx, jy, '#d8b4fe', 10, 42, 0.32, 3);
           }
         } else if (type === 'orb' && !orbRespawns.has(k)) {
           const ox = gx * TILE + TILE / 2;
@@ -2681,6 +3113,7 @@
             orbRespawns.set(k, 2.2);
             AudioFX.play('orb');
             spawnParticles(ox, oy, '#38bdf8', 12, 160, 4);
+            spawnRing(ox, oy, '#bae6fd', 10, 42, 0.32, 3);
             screenShake(3, 0.08);
           }
         } else if (type === 'checkpoint') {
@@ -2800,7 +3233,12 @@
       const p = particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 260 * dt;
+      if (p.streak) {
+        const drag = Math.pow(0.02, dt);
+        p.vx *= drag; p.vy *= drag;
+      } else {
+        p.vy += 260 * dt;
+      }
       p.life -= dt;
       if (p.life <= 0) particles.splice(i, 1);
     }
@@ -2808,6 +3246,11 @@
       afterimages[i].life -= dt;
       if (afterimages[i].life <= 0) afterimages.splice(i, 1);
     }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      rings[i].life -= dt;
+      if (rings[i].life <= 0) rings.splice(i, 1);
+    }
+    if (hurtTimer > 0) hurtTimer -= dt;
     for (const c of clouds) {
       c.x -= c.speed * dt;
       if (c.x + c.w < -100) c.x = width + 180;
@@ -3296,6 +3739,20 @@
 
     const flap = Math.sin(time * (grounded ? 3.5 : (vy < 0 ? 18 : 11))) * (grounded ? 0.14 : 0.45);
 
+    // --- Walk / idle / air animation ---
+    const running = grounded && runCycle > 0;
+    const step = runCycle * 1.15;
+    const bob = running ? Math.abs(Math.sin(step)) * 2.6 : (grounded ? Math.sin(time * 2.6) * 0.7 : 0);
+    const lean = running ? 0.16 : (grounded ? 0 : (vy < 0 ? 0.07 : -0.05));
+    const headLag = running ? Math.sin(step * 2 - 1.1) * 1.1 : (grounded ? Math.sin(time * 2.6 - 0.8) * 0.5 : 0);
+    const poseUpper = () => {
+      c.save();
+      c.translate(0, 10 - bob);
+      c.rotate(lean);
+      c.translate(0, -10);
+    };
+    poseUpper();
+
     // --- Wings / Back slot ---
     if (opts.wings === 'angel') {
       c.save();
@@ -3499,15 +3956,33 @@
       c.restore();
     }
 
+    c.restore(); // end upper pose (wings)
+
     // --- Legs ---
-    const legSwing = grounded ? Math.sin(runCycle) * 5 : 4;
     c.strokeStyle = '#0f172a';
     c.lineWidth = 4;
     c.lineCap = 'round';
     c.beginPath();
-    c.moveTo(-4, 10); c.lineTo(-4 - legSwing, 18);
-    c.moveTo(4, 10); c.lineTo(4 + legSwing, 18);
+    for (const side of [-1, 1]) {
+      const hipX = side * 4, hipY = 10 - bob;
+      let footX, footY;
+      if (running) {
+        const ph = step + (side > 0 ? Math.PI : 0);
+        footX = hipX * 0.5 + Math.sin(ph) * 7.5;
+        footY = 18 - Math.max(0, Math.cos(ph)) * 5.5;
+      } else if (grounded) {
+        footX = hipX; footY = 18;
+      } else if (vy < 0) {
+        footX = side < 0 ? -8 : 2; footY = side < 0 ? 16 : 14;
+      } else {
+        footX = side * 6.5; footY = side < 0 ? 18 : 16.5;
+      }
+      c.moveTo(hipX, hipY);
+      c.quadraticCurveTo((hipX + footX) / 2 + 2, (hipY + footY) / 2, footX, footY);
+    }
     c.stroke();
+
+    poseUpper();
 
     // --- Simple Body ---
     c.fillStyle = '#334155';
@@ -3517,6 +3992,8 @@
     c.strokeStyle = '#0f172a';
     c.lineWidth = 1.5;
     c.stroke();
+
+    c.translate(0, headLag);
 
     // --- Glassy Round Head (No eyes, sleek glossy reflection) ---
     const headGrad = c.createRadialGradient(-4, -15, 2, 0, -10, 14);
@@ -3719,6 +4196,7 @@
     }
     c.restore();
 
+    c.restore(); // end upper pose (body, head, hat)
     c.restore();
   }
 
@@ -3742,36 +4220,37 @@
     ctx.translate(sx, sy);
     if (subMode === 'build') drawGrid();
     drawTiles();
+    drawMobs();
 
     // Afterimages
     for (const a of afterimages) {
-      const alpha = (a.life / a.maxLife) * 0.42;
-      drawCharacter(
-        ctx,
-        a.x - cam.x + player.w / 2,
-        a.y - cam.y + player.h / 2,
-        a.facing, 1.15, 0.9,
-        { ...customization, color: '#38bdf8' },
-        globalTime, 0, false, 0, alpha
-      );
+      const t = a.life / a.maxLife;
+      ctx.globalAlpha = t * t * 0.65;
+      ctx.drawImage(a.img, a.x - cam.x - 60, a.y - cam.y - 64, 120, 120);
     }
+    ctx.globalAlpha = 1;
 
-    // Active grapple web/rope line
+    // Swing rope: shoots out, glows, and bends slightly with the swing
     if (grapple.active) {
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 3;
+      const x1 = player.x - cam.x + player.w / 2, y1 = player.y - cam.y + player.h / 2;
+      const reach = Math.min(1, (grapple.time || 0) / 0.07);
+      const x2 = x1 + (grapple.x - cam.x - x1) * reach, y2 = y1 + (grapple.y - cam.y - y1) * reach;
+      const bend = Math.max(-9, Math.min(9, grapple.angVel * 2.4));
+      const mx = (x1 + x2) / 2 - Math.cos(grapple.angle) * bend;
+      const my = (y1 + y2) / 2 + Math.sin(grapple.angle) * bend;
+      ctx.lineCap = 'round';
+      for (const [w, color] of [[10, 'rgba(244,63,94,0.18)'], [5, 'rgba(251,113,133,0.55)'], [2, '#ffffff']]) {
+        ctx.lineWidth = w;
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(mx, my, x2, y2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(player.x - cam.x + player.w / 2, player.y - cam.y + player.h / 2);
-      ctx.lineTo(grapple.x - cam.x, grapple.y - cam.y);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.6)';
-      ctx.lineWidth = 6;
-      ctx.globalAlpha = 0.28;
-      ctx.beginPath();
-      ctx.moveTo(player.x - cam.x + player.w / 2, player.y - cam.y + player.h / 2);
-      ctx.lineTo(grapple.x - cam.x, grapple.y - cam.y);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
+      ctx.arc(x2, y2, 3.5 + Math.sin(globalTime * 12), 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // Player
@@ -3783,16 +4262,40 @@
       customization, globalTime, player.vy, player.grounded, player.runCycle, 1
     );
 
+    drawSlash();
+
     // Particles
     for (const p of particles) {
-      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-      ctx.fillStyle = p.color;
+      const t = Math.max(0, Math.min(1, p.life / p.maxLife));
+      const x = p.x - cam.x, y = p.y - cam.y;
+      ctx.globalAlpha = Math.min(1, t * 1.6);
       ctx.beginPath();
-      ctx.arc(p.x - cam.x, p.y - cam.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
+      if (p.streak) {
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = p.size * t + 0.5;
+        ctx.lineCap = 'round';
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - p.vx * 0.05, y - p.vy * 0.05);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.arc(x, y, p.size * (0.35 + 0.65 * t), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    for (const r of rings) {
+      const t = 1 - r.life / r.maxLife;
+      const radius = r.from + (r.to - r.from) * (1 - Math.pow(1 - t, 3));
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = r.width * (1 - t) + 0.5;
+      ctx.beginPath();
+      ctx.ellipse(r.x - cam.x, r.y - cam.y, radius, radius * r.squash, 0, 0, Math.PI * 2);
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    drawHurt();
   }
 
   // --- Customization Preview Loop ---
@@ -3955,6 +4458,10 @@
       e.preventDefault();
       keys.hook = true;
     }
+    if (matchesKey(e, kb.slash) && subMode === 'play' && !e.repeat) {
+      e.preventDefault();
+      slashQueued = true;
+    }
     if (matchesKey(e, kb.restart)) {
       respawnPlayer(false);
     }
@@ -3987,8 +4494,45 @@
     el.addEventListener('pointercancel', end);
     el.addEventListener('pointerleave', end);
   }
-  bindTouch('touchLeft', () => keys.left = true, () => keys.left = false);
-  bindTouch('touchRight', () => keys.right = true, () => keys.right = false);
+  // Joystick: push sideways to move
+  const stickEl = document.getElementById('touchStick');
+  const stickKnob = document.getElementById('stickKnob');
+  let stickPointer = null;
+  function moveStick(e) {
+    const r = stickEl.getBoundingClientRect();
+    const max = r.width * 0.32;
+    let dx = e.clientX - (r.left + r.width / 2);
+    let dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > max) { dx *= max / d; dy *= max / d; }
+    const zoom = r.width / stickEl.offsetWidth || 1;
+    stickKnob.style.transform = `translate(${dx / zoom}px, ${dy / zoom}px)`;
+    keys.left = dx < -max * 0.28;
+    keys.right = dx > max * 0.28;
+    keys.down = dy > max * 0.5;
+  }
+  function releaseStick(e) {
+    if (e.pointerId !== stickPointer) return;
+    e.stopPropagation();
+    stickPointer = null;
+    keys.left = keys.right = keys.down = false;
+    stickKnob.style.transform = '';
+    stickEl.classList.remove('pressed');
+  }
+  stickEl.addEventListener('pointerdown', e => {
+    if (editingLayout || stickPointer !== null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    AudioFX.init();
+    stickPointer = e.pointerId;
+    stickEl.setPointerCapture(e.pointerId);
+    stickEl.classList.add('pressed');
+    moveStick(e);
+  });
+  stickEl.addEventListener('pointermove', e => { if (e.pointerId === stickPointer) moveStick(e); });
+  stickEl.addEventListener('pointerup', releaseStick);
+  stickEl.addEventListener('pointercancel', releaseStick);
+  stickEl.addEventListener('lostpointercapture', releaseStick);
   bindTouch('touchJump',
     () => { if (!keys.jump) { keys.jump = true; jumpJustPressed = true; } },
     () => { if (keys.jump) { keys.jump = false; jumpJustReleased = true; } }
@@ -3997,6 +4541,7 @@
     () => { dashJustPressed = true; keys.dash = true; },
     () => { keys.dash = false; }
   );
+  bindTouch('touchSlash', () => { slashQueued = true; }, () => {});
   bindTouch('touchHook',
     () => { keys.hook = true; },
     () => { keys.hook = false; }
@@ -4226,6 +4771,20 @@
   colorPickerInput.value = customization.color;
 
   function saveCustom() { storage.set('skyhop_custom', customization); }
+
+  const swordColorInput = document.getElementById('swordColorInput');
+  const swordRandomInput = document.getElementById('swordRandomInput');
+  swordColorInput.value = customization.swordColor || '#c084fc';
+  swordRandomInput.checked = !!customization.swordRandom;
+  swordColorInput.addEventListener('input', e => {
+    customization.swordColor = e.target.value;
+    customization.swordRandom = swordRandomInput.checked = false;
+    saveCustom();
+  });
+  swordRandomInput.addEventListener('change', e => {
+    customization.swordRandom = e.target.checked;
+    saveCustom();
+  });
 
   // Remove swatches left over in previously downloaded copies
   swatchRow.querySelectorAll('.color-swatch').forEach(el => el.remove());
@@ -4694,7 +5253,16 @@
     openModal('modalShare');
   });
 
-  const TOUCH_BTN_IDS = ['touchLeft', 'touchRight', 'touchJump', 'touchDash', 'touchHook'];
+  const TOUCH_BTN_IDS = ['touchStick', 'touchJump', 'touchDash', 'touchHook', 'touchSlash'];
+
+  const oldPos = settings.btnPositions || {};
+  if (oldPos.touchLeft || oldPos.touchRight) {
+    const l = oldPos.touchLeft || oldPos.touchRight, r = oldPos.touchRight || oldPos.touchLeft;
+    oldPos.touchStick = { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2 };
+    delete oldPos.touchLeft;
+    delete oldPos.touchRight;
+    storage.set('hoppy_settings', settings);
+  }
 
   function applyTouchSettings() {
     touchControls.classList.toggle('swapped', !!settings.swapHands);
