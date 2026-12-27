@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elemental Clash — Game Prototype</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0f1a;
+      color: #eef4ff;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 12px;
+      padding: 16px;
+    }
+    .hud {
+      width: min(920px, 100%);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #131b2e;
+      border: 1px solid #263556;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+    .bars { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .bar { display: flex; align-items: center; gap: 6px; }
+    .track {
+      width: 110px;
+      height: 10px;
+      background: #090d16;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #28385c;
+    }
+    .fill { height: 100%; transition: width 0.1s linear; }
+    .hp .fill { background: linear-gradient(90deg, #ff512f, #ff9966); }
+    .en .fill { background: linear-gradient(90deg, #00c6ff, #7b2cbf); }
+    canvas {
+      width: min(920px, 100%);
+      height: auto;
+      aspect-ratio: 16 / 9;
+      background: radial-gradient(circle at 50% 40%, #17233b 0%, #0d1322 75%);
+      border: 2px solid #2b3f68;
+      border-radius: 12px;
+      display: block;
+    }
+    .controls {
+      width: min(920px, 100%);
+      font-size: 12.5px;
+      color: #9fb2d4;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    kbd {
+      background: #1a243b;
+      border: 1px solid #354b7a;
+      border-radius: 5px;
+      padding: 1px 6px;
+      color: #e6f0ff;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="bars">
+      <div class="bar hp">
+        <strong>HP</strong>
+        <div class="track"><div id="hpFill" class="fill" style="width:100%"></div></div>
+        <span id="hpText">100</span>
+      </div>
+      <div class="bar en">
+        <strong>Power</strong>
+        <div class="track"><div id="enFill" class="fill" style="width:100%"></div></div>
+        <span id="enText">100</span>
+      </div>
+    </div>
+    <div>
+      <span>Wave: <strong id="waveText">1</strong></span>
+      &nbsp;|&nbsp;
+      <span>Score: <strong id="scoreText">0</strong></span>
+    </div>
+  </div>
+
+  <canvas id="game" width="960" height="540"></canvas>
+
+  <div class="controls">
+    <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move &nbsp; <kbd>Mouse</kbd> Aim &nbsp; <kbd>Click</kbd> Fire Bolt</div>
+    <div><kbd>1</kbd> Fire &nbsp; <kbd>2</kbd> Water &nbsp; <kbd>3</kbd> Lightning &nbsp; <kbd>Space</kbd> Void Pulse &nbsp; <kbd>R</kbd> Restart</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const ELEMENTS = {
+      fire:      { color: "#ff6b35", glow: "rgba(255,107,53,0.45)", cost: 10, speed: 560, dmg: 26, radius: 7 },
+      water:     { color: "#2ec4ff", glow: "rgba(46,196,255,0.45)", cost: 12, speed: 460, dmg: 20, radius: 10 },
+      lightning: { color: "#ffe66d", glow: "rgba(255,230,109,0.55)", cost: 18, speed: 820, dmg: 34, radius: 5 }
+    };
+
+    const state = {
+      element: "fire",
+      hp: 100,
+      maxHp: 100,
+      energy: 100,
+      maxEnergy: 100,
+      score: 0,
+      wave: 1,
+      gameOver: false,
+      pulseCooldown: 0,
+      spawnTimer: 0,
+      keys: {},
+      mouse: { x: canvas.width / 2, y: canvas.height / 2, down: false },
+      fireCooldown: 0,
+      player: { x: canvas.width / 2, y: canvas.height / 2, r: 16, speed: 250 },
+      projectiles: [],
+      enemies: [],
+      particles: [],
+      pulses: []
+    };
+
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      state.keys[k] = true;
+      if (k === "1") state.element = "fire";
+      if (k === "2") state.element = "water";
+      if (k === "3") state.element = "lightning";
+      if (k === " " && !state.gameOver) {
+        e.preventDefault();
+        triggerVoidPulse();
+      }
+      if (k === "r" && state.gameOver) resetGame();
+    });
+    window.addEventListener("keyup", (e) => { state.keys[e.key.toLowerCase()] = false; });
+
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      state.mouse.x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      state.mouse.y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    });
+    canvas.addEventListener("mousedown", () => { state.mouse.down = true; });
+    window.addEventListener("mouseup", () => { state.mouse.down = false; });
+
+    function resetGame() {
+      state.hp = state.maxHp;
+      state.energy = state.maxEnergy;
+      state.score = 0;
+      state.wave = 1;
+      state.gameOver = false;
+      state.pulseCooldown = 0;
+      state.spawnTimer = 0;
+      state.projectiles = [];
+      state.enemies = [];
+      state.particles = [];
+      state.pulses = [];
+      state.player.x = canvas.width / 2;
+      state.player.y = canvas.height / 2;
+    }
+
+    function spawnParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 50 + Math.random() * 190;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 0.35 + Math.random() * 0.3,
+          color,
+          r: 2 + Math.random() * 3.5
+        });
+      }
+    }
+
+    function shootElement() {
+      const el = ELEMENTS[state.element];
+      if (state.energy < el.cost) return;
+      state.energy -= el.cost;
+      const angle = Math.atan2(state.mouse.y - state.player.y, state.mouse.x - state.player.x);
+      state.projectiles.push({
+        x: state.player.x + Math.cos(angle) * 20,
+        y: state.player.y + Math.sin(angle) * 20,
+        vx: Math.cos(angle) * el.speed,
+        vy: Math.sin(angle) * el.speed,
+        r: el.radius,
+        dmg: el.dmg,
+        color: el.color,
+        type: state.element,
+        life: 1.4
+      });
+    }
+
+    function triggerVoidPulse() {
+      if (state.pulseCooldown > 0 || state.energy < 35) return;
+      state.energy -= 35;
+      state.pulseCooldown = 3.0;
+      state.pulses.push({ x: state.player.x, y: state.player.y, r: 16, maxR: 190, alpha: 0.9 });
+      spawnParticles(state.player.x, state.player.y, "#c77dff", 24);
+      for (const e of state.enemies) {
+        const dx = e.x - state.player.x;
+        const dy = e.y - state.player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 200) {
+          e.hp -= 45;
+          const nx = dx / (dist || 1);
+          const ny = dy / (dist || 1);
+          e.x += nx * 55;
+          e.y += ny * 55;
+        }
+      }
+    }
+
+    function spawnEnemy() {
+      const edge = Math.floor(Math.random() * 4);
+      let x, y;
+      if (edge === 0) { x = Math.random() * canvas.width; y = -20; }
+      else if (edge === 1) { x = canvas.width + 20; y = Math.random() * canvas.height; }
+      else if (edge === 2) { x = Math.random() * canvas.width; y = canvas.height + 20; }
+      else { x = -20; y = Math.random() * canvas.height; }
+
+      const hp = 40 + state.wave * 12;
+      state.enemies.push({
+        x, y,
+        r: 15,
+        hp,
+        maxHp: hp,
+        speed: 75 + Math.min(state.wave * 6, 95),
+        slowTimer: 0
+      });
+    }
+
+    function update(dt) {
+      if (state.gameOver) return;
+
+      // Regeneration
+      state.energy = Math.min(state.maxEnergy, state.energy + 14 * dt);
+      state.hp = Math.min(state.maxHp, state.hp + 1.5 * dt);
+      state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
+      state.fireCooldown = Math.max(0, state.fireCooldown - dt);
+
+      // Player movement
+      let mx = 0, my = 0;
+      if (state.keys["w"] || state.keys["arrowup"]) my -= 1;
+      if (state.keys["s"] || state.keys["arrowdown"]) my += 1;
+      if (state.keys["a"] || state.keys["arrowleft"]) mx -= 1;
+      if (state.keys["d"] || state.keys["arrowright"]) mx += 1;
+      if (mx || my) {
+        const len = Math.hypot(mx, my);
+        state.player.x += (mx / len) * state.player.speed * dt;
+        state.player.y += (my / len) * state.player.speed * dt;
+      }
+      state.player.x = Math.max(24, Math.min(canvas.width - 24, state.player.x));
+      state.player.y = Math.max(24, Math.min(canvas.height - 24, state.player.y));
+
+      // Firing
+      if (state.mouse.down && state.fireCooldown <= 0) {
+        shootElement();
+        state.fireCooldown = state.element === "lightning" ? 0.16 : 0.24;
+      }
+
+      // Spawning & waves
+      state.spawnTimer -= dt;
+      if (state.spawnTimer <= 0) {
+        spawnEnemy();
+        state.spawnTimer = Math.max(0.35, 1.45 - state.wave * 0.08);
+      }
+      state.wave = 1 + Math.floor(state.score / 250);
+
+      // Projectiles
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const p = state.projectiles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0 || p.x < -30 || p.x > canvas.width + 30 || p.y < -30 || p.y > canvas.height + 30) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+        for (let j = state.enemies.length - 1; j >= 0; j--) {
+          const e = state.enemies[j];
+          if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + p.r) {
+            e.hp -= p.dmg;
+            if (p.type === "water") e.slowTimer = 2.0;
+            spawnParticles(p.x, p.y, p.color, 8);
+            state.projectiles.splice(i, 1);
+            break;
+          }
+        }
+      }
+
+      // Enemies
+      for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const e = state.enemies[i];
+        if (e.hp <= 0) {
+          spawnParticles(e.x, e.y, "#ff5c8a", 14);
+          state.score += 25;
+          state.enemies.splice(i, 1);
+          continue;
+        }
+        e.slowTimer = Math.max(0, e.slowTimer - dt);
+        const speed = e.speed * (e.slowTimer > 0 ? 0.45 : 1);
+        const a = Math.atan2(state.player.y - e.y, state.player.x - e.x);
+        e.x += Math.cos(a) * speed * dt;
+        e.y += Math.sin(a) * speed * dt;
+
+        if (Math.hypot(e.x - state.player.x, e.y - state.player.y) < e.r + state.player.r) {
+          state.hp -= 24 * dt;
+          if (state.hp <= 0) {
+            state.hp = 0;
+            state.gameOver = true;
+          }
+        }
+      }
+
+      // Pulses & particles
+      for (let i = state.pulses.length - 1; i >= 0; i--) {
+        const pl = state.pulses[i];
+        pl.r += 540 * dt;
+        pl.alpha -= 1.8 * dt;
+        if (pl.alpha <= 0) state.pulses.splice(i, 1);
+      }
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      // HUD sync
+      document.getElementById("hpFill").style.width = `${(state.hp / state.maxHp) * 100}%`;
+      document.getElementById("enFill").style.width = `${(state.energy / state.maxEnergy) * 100}%`;
+      document.getElementById("hpText").textContent = Math.ceil(state.hp);
+      document.getElementById("enText").textContent = Math.floor(state.energy);
+      document.getElementById("waveText").textContent = state.wave;
+      document.getElementById("scoreText").textContent = state.score;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle arena grid
+      ctx.strokeStyle = "rgba(130, 170, 255, 0.07)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 48) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 48) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      // Void pulses
+      for (const pl of state.pulses) {
+        ctx.strokeStyle = `rgba(199, 125, 255, ${Math.max(0, pl.alpha)})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Particles
+      for (const pt of state.particles) {
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life * 2);
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Projectiles
+      for (const p of state.projectiles) {
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+
+      // Enemies
+      for (const e of state.enemies) {
+        ctx.fillStyle = e.slowTimer > 0 ? "#4cc9f0" : "#ff4d6d";
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+        const ratio = Math.max(0, e.hp / e.maxHp);
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(e.x - 16, e.y - 24, 32, 5);
+        ctx.fillStyle = "#ff8fa3";
+        ctx.fillRect(e.x - 16, e.y - 24, 32 * ratio, 5);
+      }
+
+      // Player
+      const el = ELEMENTS[state.element];
+      ctx.fillStyle = el.color;
+      ctx.shadowColor = el.glow;
+      ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(state.player.x, state.player.y, state.player.r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Active element badge on canvas
+      ctx.fillStyle = "#cfe0ff";
+      ctx.font = "600 13px system-ui, sans-serif";
+      ctx.fillText(`Element: ${state.element.toUpperCase()}`, 14, 26);
+
+      if (state.gameOver) {
+        ctx.fillStyle = "rgba(7, 10, 18, 0.78)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 42px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Game Over", canvas.width / 2, canvas.height / 2 - 14);
+        ctx.font = "500 18px system-ui, sans-serif";
+        ctx.fillStyle = "#b8ccf0";
+        ctx.fillText(`Final Score: ${state.score}  •  Press R to Restart`, canvas.width / 2, canvas.height / 2 + 24);
+        ctx.textAlign = "left";
+      }
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
