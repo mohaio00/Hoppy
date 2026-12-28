@@ -293,6 +293,8 @@
     border: 1px solid rgba(255,255,255,0.25);
   }
 
+  .edit-bar { bottom: 66px; }
+
   /* Controls hint */
   .controls-hint {
     position: absolute;
@@ -693,10 +695,15 @@
   .chip {
     position: relative;
   }
+  .chip { height: 72px; flex-direction: column; gap: 1px; padding: 3px; min-width: 0; }
+  .chip-name { font-size: 9.5px; font-weight: 700; color: #cbd5e1; white-space: nowrap; max-width: 100%; overflow: hidden; }
+  .chip.active .chip-name { color: #fff; }
+  .chip .price-tag { top: 2px; bottom: auto; }
+  .preview-stage { height: 150px; }
   .chip canvas {
     display: block;
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
     pointer-events: none;
   }
   .chip.locked canvas {
@@ -887,6 +894,7 @@
 
     <div class="bar-group">
       <button id="btnCustomize" class="btn" title="Customize head color, hat, and wings">Customize</button>
+      <button id="btnFriends" class="btn warm" title="Play online with friends">👥</button>
       <button id="btnShare" class="btn" title="Share or join someone else's build">Builds</button>
       <button id="btnSettings" class="btn icon-only" title="Settings">⚙</button>
       <button id="btnRestart" class="btn icon-only" title="Restart (R)">↻</button>
@@ -919,7 +927,7 @@
     <button class="tool-btn" data-tool="spike"><span class="tool-swatch" style="background:#f43f5e;"></span>Spike</button>
     <button class="tool-btn" data-tool="saw_h"><span class="tool-swatch" style="background:#cbd5e1; border-radius:50%;"></span>Saw ↔</button>
     <button class="tool-btn" data-tool="saw_v"><span class="tool-swatch" style="background:#cbd5e1; border-radius:50%;"></span>Saw ↕</button>
-    <button class="tool-btn" data-tool="blob"><span class="tool-swatch" style="background:#84cc16; border-radius:6px 6px 2px 2px;"></span>Blob</button>
+    <button class="tool-btn" data-tool="blob"><span class="tool-swatch" style="background:#05070d; border-color:#94a3b8; border-radius:6px 6px 2px 2px;"></span>Blob</button>
     <button class="tool-btn" data-tool="orb"><span class="tool-swatch" style="background:#38bdf8; border-radius:50%;"></span>Dash Orb</button>
     <button class="tool-btn" data-tool="anchor"><span class="tool-swatch" style="background:radial-gradient(circle, #fff 30%, #f43f5e 38%); border-radius:50%;"></span>Swing Orb</button>
     <button class="tool-btn" data-tool="jump_orb"><span class="tool-swatch" style="background:radial-gradient(circle, #0f172a 30%, #a855f7 38%); border-radius:50%;"></span>Jump Orb</button>
@@ -929,8 +937,20 @@
     <button class="tool-btn" data-tool="goal"><span class="tool-swatch" style="background:#fbbf24;"></span>Goal</button>
     <button class="tool-btn" data-tool="erase"><span class="tool-swatch" style="background:transparent; border-style:dashed;"></span>Erase</button>
     <button class="tool-btn" data-tool="erase_rect"><span class="tool-swatch" style="background:rgba(244,63,94,0.28); border-color:#f43f5e; border-style:dashed;"></span>Del Box</button>
-    <button id="btnUndo" class="tool-btn" title="Undo last edit">↩ Undo</button>
     <button id="btnClearLevel" class="tool-btn" style="color:#fda4af;">Clear</button>
+  </div>
+
+  <!-- Editor Tools -->
+  <div id="editBar" class="palette-bar edit-bar hidden">
+    <button id="btnUndo" class="tool-btn" title="Undo (Ctrl+Z)">↩ Undo</button>
+    <button id="btnRedo" class="tool-btn" title="Redo (Ctrl+Y)">↪ Redo</button>
+    <button id="btnSelect" class="tool-btn" title="Tap an object to change it">☝ Select</button>
+    <button id="btnRotate" class="tool-btn" title="Turn spikes, change saw and blob direction (Q)">⟳ Rotate</button>
+    <button id="btnBrush" class="tool-btn">Brush 1×1</button>
+    <button id="btnBox" class="tool-btn" title="Drag to fill a rectangle">▦ Box Fill</button>
+    <button id="btnSawSize" class="tool-btn">Saw Size M</button>
+    <button id="btnSawRange" class="tool-btn">Range 3</button>
+    <button id="btnSawSpeed" class="tool-btn">Speed 1×</button>
   </div>
 
   <!-- Touch Controls -->
@@ -986,7 +1006,10 @@
       </div>
 
       <div class="preview-stage">
-        <canvas id="previewCanvas" width="180" height="104"></canvas>
+        <canvas id="previewCanvas" width="260" height="146"></canvas>
+      </div>
+      <div class="row-actions" style="justify-content:center; margin:0 0 4px;">
+        <button id="btnRandomLook" class="btn warm">🎲 Random Look</button>
       </div>
 
       <span class="field-label">Head &amp; Body Color</span>
@@ -1070,9 +1093,45 @@
         <button id="homeSettingsBtn" class="home-btn-sec">Settings</button>
       </div>
       <div class="home-row">
+        <button id="homeFriendsBtn" class="home-btn-sec" style="grid-column:1 / -1; border-color:#34d399;">👥 Play with Friends</button>
+      </div>
+      <div class="home-row">
         <button id="homeBuildsBtn" class="home-btn-sec">Builds</button>
         <button id="homeDownloadBtn" class="home-btn-sec" title="Download Hoppy.html to play offline in Chrome">Download</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Online Play Modal -->
+  <div id="modalOnline" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Play with Friends</h2>
+        <button class="btn icon-only" data-close="modalOnline">✕</button>
+      </div>
+      <span class="field-label">Your Name</span>
+      <input type="text" id="mpName" class="text-input" maxlength="12" placeholder="Hopper" />
+      <div id="mpLobby">
+        <span class="field-label">Start a room</span>
+        <button id="mpCreate" class="btn primary" style="width:100%; justify-content:center;">Create Room</button>
+        <span class="field-label">Or join a friend</span>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="mpCode" class="text-input" maxlength="5" placeholder="CODE" style="text-transform:uppercase; letter-spacing:0.2em;" />
+          <button id="mpJoin" class="btn warm">Join</button>
+        </div>
+      </div>
+      <div id="mpRoom" style="display:none;">
+        <span class="field-label">Room code (send it to your friend)</span>
+        <div id="mpRoomCode" style="font-size:34px; font-weight:900; letter-spacing:0.25em; text-align:center; color:#fde68a; user-select:text;"></div>
+        <div class="row-actions" style="justify-content:center;">
+          <button id="mpCopy" class="btn">Copy Code</button>
+          <button id="mpLeave" class="btn danger">Leave Room</button>
+          <button class="btn primary" data-close="modalOnline">Play</button>
+        </div>
+        <span class="field-label">Players</span>
+        <div id="mpPlayers" style="font-size:13px; line-height:1.7;"></div>
+      </div>
+      <p id="mpStatus" style="margin:12px 0 0; font-size:12.5px; color:var(--muted);">Needs internet. The room creator picks the map; friends follow.</p>
     </div>
   </div>
 
@@ -1385,7 +1444,21 @@
     }
   };
 
-  // --- Punchy Web Audio SFX + Fun Upbeat Background Music ---
+  // --- Web Audio: layered SFX + original adventure soundtrack ---
+  const midiHz = n => 440 * Math.pow(2, (n - 69) / 12);
+
+  // Am - F - C - G - Am - F - Dm - E
+  const SONG_CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62], [57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];
+  // one row per bar, 8 eighth notes (0 = rest)
+  const MELODY_A = [
+    [76, 0, 0, 72, 74, 0, 76, 0], [77, 0, 76, 0, 72, 0, 0, 0], [79, 0, 0, 76, 72, 0, 74, 76], [74, 0, 0, 0, 71, 0, 67, 0],
+    [76, 0, 0, 72, 74, 0, 76, 0], [81, 0, 79, 0, 77, 0, 76, 0], [74, 0, 77, 0, 76, 74, 72, 0], [71, 0, 0, 68, 71, 0, 0, 0]
+  ];
+  const MELODY_B = [
+    [81, 0, 84, 0, 83, 81, 0, 76], [81, 0, 0, 77, 0, 0, 72, 74], [76, 79, 0, 84, 0, 83, 79, 0], [83, 0, 0, 79, 74, 0, 0, 0],
+    [81, 0, 84, 0, 88, 0, 86, 84], [84, 0, 0, 81, 0, 0, 77, 0], [77, 81, 0, 86, 0, 84, 81, 0], [80, 0, 0, 83, 0, 80, 76, 0]
+  ];
+
   const AudioFX = {
     ctx: null,
     muted: !!settings.muted,
@@ -1394,116 +1467,243 @@
     musicOn: settings.musicOn !== false,
     musicTimer: null,
     musicStep: 0,
+    nextNoteTime: 0,
     init() {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
+        if (AC) { this.ctx = new AC(); this.setup(); }
       }
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
       if (!this.muted && this.musicOn) this.startMusic();
     },
+    setup() {
+      const c = this.ctx;
+      const comp = c.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.ratio.value = 6;
+      comp.connect(c.destination);
+      this.sfxBus = c.createGain();
+      this.musicBus = c.createGain();
+      this.sfxBus.connect(comp);
+      this.musicBus.connect(comp);
+      // soft echo used by melody and sparkly effects
+      const delay = c.createDelay(1);
+      const feedback = c.createGain();
+      const damp = c.createBiquadFilter();
+      delay.delayTime.value = 0.375;
+      feedback.gain.value = 0.34;
+      damp.type = 'lowpass';
+      damp.frequency.value = 2600;
+      this.musicEcho = c.createGain();
+      this.sfxEcho = c.createGain();
+      this.musicEcho.connect(delay);
+      this.sfxEcho.connect(delay);
+      delay.connect(damp); damp.connect(feedback); feedback.connect(delay); damp.connect(comp);
+      this.noiseBuffer = c.createBuffer(1, c.sampleRate, c.sampleRate);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    },
+    // one synth note
+    voice(o) {
+      if (!this.ctx || o.peak <= 0.0001) return;
+      const c = this.ctx;
+      const t = o.at;
+      const attack = o.attack || 0.006;
+      const gain = c.createGain();
+      const filter = c.createBiquadFilter();
+      filter.type = o.filter || 'lowpass';
+      filter.frequency.setValueAtTime(o.cutoff || 6000, t);
+      if (o.cutoffTo) filter.frequency.exponentialRampToValueAtTime(o.cutoffTo, t + o.dur);
+      filter.Q.value = o.q || 0.8;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(o.peak, t + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+      let src;
+      if (o.noise) {
+        src = c.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        src.loop = true;
+      } else {
+        src = c.createOscillator();
+        src.type = o.type || 'triangle';
+        src.frequency.setValueAtTime(o.f, t);
+        if (o.to) src.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + o.dur);
+        if (o.detune) src.detune.value = o.detune;
+      }
+      src.connect(filter); filter.connect(gain); gain.connect(o.bus);
+      if (o.echo) {
+        const send = c.createGain();
+        send.gain.value = o.echo;
+        gain.connect(send);
+        send.connect(o.bus === this.musicBus ? this.musicEcho : this.sfxEcho);
+      }
+      src.start(t); src.stop(t + o.dur + 0.03);
+    },
     startMusic() {
       if (this.musicTimer || !this.ctx || this.muted || !this.musicOn) return;
-      // Cheerful, bouncy indie-platformer loop (C - G - Am - F feel, ~124 BPM eighth notes)
-      const bass = [130.81, 0, 130.81, 164.81, 196.0, 0, 196.0, 146.83, 220.0, 0, 220.0, 164.81, 174.61, 0, 174.61, 196.0];
-      const lead = [523.25, 0, 659.25, 587.33, 523.25, 392.0, 0, 493.88, 523.25, 659.25, 783.99, 659.25, 587.33, 0, 523.25, 0];
-      const arp  = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 392.0, 440.0, 329.63, 261.63, 329.63, 349.23, 440.0, 523.25, 392.0];
-      this.musicTimer = setInterval(() => {
-        if (this.muted || !this.musicOn || this.musicVolume <= 0 || !this.ctx || this.ctx.state !== 'running') return;
-        const step = this.musicStep % 16;
-        this.musicStep++;
-        const mv = this.musicVolume * 0.22;
-        if (bass[step]) this.rawTone(bass[step], bass[step], 0.2, 'triangle', mv * 0.9, 0, 1200);
-        if (lead[step]) this.rawTone(lead[step], lead[step], 0.16, 'sine', mv * 0.62, 0, 3600);
-        if (arp[step]) this.rawTone(arp[step], arp[step], 0.09, 'triangle', mv * 0.3, 0, 2800);
-        // Light bouncy tick on off-beats
-        if (step % 2 === 1) this.rawTone(1600, 900, 0.025, 'square', mv * 0.07, 0, 4500);
-      }, 240);
+      this.musicBus.gain.value = this.musicVolume;
+      this.musicEcho.gain.value = this.musicVolume;
+      this.nextNoteTime = this.ctx.currentTime + 0.08;
+      this.musicTimer = setInterval(() => this.scheduleMusic(), 30);
+    },
+    scheduleMusic() {
+      if (this.muted || !this.musicOn || !this.ctx || this.ctx.state !== 'running') return;
+      this.musicBus.gain.value = this.musicVolume;
+      this.musicEcho.gain.value = this.musicVolume;
+      const stepLen = 60 / 116 / 4;
+      if (this.nextNoteTime < this.ctx.currentTime) this.nextNoteTime = this.ctx.currentTime + 0.05;
+      while (this.nextNoteTime < this.ctx.currentTime + 0.15) {
+        this.musicNote(this.musicStep++, this.nextNoteTime, stepLen);
+        this.nextNoteTime += stepLen;
+      }
+    },
+    musicNote(n, at, stepLen) {
+      const bus = this.musicBus;
+      const step = n % 16;
+      const bar = Math.floor(n / 16) % 32; // intro, theme, variation, calm part
+      const chord = SONG_CHORDS[bar % 8];
+      const calm = bar >= 24;
+      // pad
+      if (step === 0) {
+        for (const note of chord) {
+          for (const detune of [-8, 8]) {
+            this.voice({ at, bus, type: 'sawtooth', f: midiHz(note), detune, dur: stepLen * 16.5, attack: 0.35, peak: 0.022, cutoff: 900 });
+          }
+        }
+      }
+      // bass
+      if (step % 2 === 0 && (!calm || step % 8 === 0)) {
+        const note = chord[0] - (chord[0] >= 52 ? 24 : 12) + (step % 8 === 6 ? 12 : 0);
+        this.voice({ at, bus, type: 'sawtooth', f: midiHz(note), dur: stepLen * (calm ? 6 : 1.8), peak: 0.1, cutoff: 700, cutoffTo: 160 });
+        this.voice({ at, bus, type: 'sine', f: midiHz(note), dur: stepLen * (calm ? 6 : 1.8), peak: 0.12 });
+      }
+      // sparkling arpeggio
+      const arp = chord[[0, 1, 2, 1][step % 4]] + (step % 8 < 4 ? 12 : 24);
+      if (step % 2 === 0 || bar >= 8) {
+        this.voice({ at, bus, type: 'triangle', f: midiHz(arp), dur: stepLen * 1.3, peak: calm ? 0.05 : 0.03, cutoff: 3200, echo: 0.3 });
+      }
+      // melody
+      if (bar >= 8 && !calm && step % 2 === 0) {
+        const note = (bar < 16 ? MELODY_A : MELODY_B)[bar % 8][step / 2];
+        if (note) {
+          this.voice({ at, bus, type: 'square', f: midiHz(note), dur: stepLen * 3.2, attack: 0.02, peak: 0.038, cutoff: 2400, echo: 0.55 });
+          this.voice({ at, bus, type: 'triangle', f: midiHz(note - 12), dur: stepLen * 3.2, attack: 0.02, peak: 0.05 });
+        }
+      }
+      // drums
+      if (!calm) {
+        if (step === 0 || step === 8 || (step === 10 && bar % 2 === 1)) this.voice({ at, bus, type: 'sine', f: 150, to: 45, dur: 0.16, peak: 0.34 });
+        if (step === 4 || step === 12) {
+          this.voice({ at, bus, noise: true, dur: 0.13, peak: 0.1, filter: 'bandpass', cutoff: 1800 });
+          this.voice({ at, bus, type: 'triangle', f: 210, to: 140, dur: 0.09, peak: 0.08 });
+        }
+      }
+      if (step % 2 === 0 || bar >= 16) {
+        this.voice({ at, bus, noise: true, dur: step === 14 ? 0.14 : 0.035, peak: step % 4 === 2 ? 0.05 : 0.025, filter: 'highpass', cutoff: 7500 });
+      }
     },
     stopMusic() {
       if (this.musicTimer) {
         clearInterval(this.musicTimer);
         this.musicTimer = null;
       }
-    },
-    rawTone(freq1, freq2, dur, type, peak, delay = 0, cutoff = 6000) {
-      if (!this.ctx || peak <= 0.0001) return;
-      const now = this.ctx.currentTime + delay;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = cutoff;
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq1, now);
-      if (freq2 !== freq1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq2), now + dur);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(Math.min(0.45, peak), now + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      osc.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
-      osc.start(now); osc.stop(now + dur + 0.02);
-    },
-    tone(freq1, freq2, dur, type, vol, delay = 0) {
-      if (this.muted || this.volume <= 0 || !this.ctx) return;
-      this.rawTone(freq1, freq2, dur, type, vol * this.volume * 1.9, delay, 6500);
+      if (this.musicBus) {
+        this.musicBus.gain.value = 0;
+        this.musicEcho.gain.value = 0;
+      }
     },
     play(type) {
       if (this.muted || this.volume <= 0 || !this.ctx) return;
-      if (type === 'jump') {
-        this.tone(240, 580, 0.13, 'triangle', 0.18);
-        this.tone(480, 780, 0.09, 'sine', 0.09, 0.01);
-      } else if (type === 'slash') {
-        this.tone(900, 220, 0.09, 'sawtooth', 0.06);
-      } else if (type === 'splat') {
-        this.tone(320, 70, 0.14, 'triangle', 0.2);
-        this.tone(700, 180, 0.08, 'sawtooth', 0.07);
-      } else if (type === 'pogo') {
-        this.tone(1250, 1700, 0.08, 'square', 0.07);
-        this.tone(300, 620, 0.12, 'triangle', 0.15);
-      } else if (type === 'land') {
-        this.tone(135, 62, 0.07, 'triangle', 0.11);
-      } else if (type === 'walljump') {
-        this.tone(330, 720, 0.12, 'triangle', 0.18);
-        this.tone(220, 360, 0.07, 'sine', 0.1);
-      } else if (type === 'dash') {
-        this.tone(560, 140, 0.17, 'sawtooth', 0.12);
-        this.tone(300, 90, 0.19, 'triangle', 0.15);
-      } else if (type === 'hook') {
-        this.tone(720, 1340, 0.09, 'sine', 0.15);
-        this.tone(420, 260, 0.06, 'triangle', 0.1);
-      } else if (type === 'release') {
-        this.tone(380, 680, 0.1, 'sine', 0.13);
-      } else if (type === 'jump_orb') {
-        this.tone(460, 920, 0.14, 'triangle', 0.17);
-        this.tone(690, 1240, 0.13, 'sine', 0.11, 0.03);
-      } else if (type === 'orb') {
-        this.tone(640, 1220, 0.15, 'sine', 0.17);
-        this.tone(960, 1520, 0.13, 'triangle', 0.09, 0.02);
-      } else if (type === 'die') {
-        this.tone(240, 58, 0.25, 'sawtooth', 0.15);
-        this.tone(160, 42, 0.29, 'triangle', 0.17);
-      } else if (type === 'win') {
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-          this.tone(f, f * 1.01, 0.28, 'triangle', 0.16, i * 0.075);
-          this.tone(f * 2, f * 2, 0.22, 'sine', 0.07, i * 0.075);
-        });
-      } else if (type === 'checkpoint') {
-        this.tone(523.25, 523.25, 0.18, 'sine', 0.15, 0);
-        this.tone(783.99, 783.99, 0.26, 'triangle', 0.15, 0.07);
-      } else if (type === 'bounce') {
-        this.tone(210, 820, 0.22, 'sine', 0.19);
-        this.tone(330, 640, 0.14, 'triangle', 0.11);
-      } else if (type === 'star') {
-        [784, 1046.5, 1318.5].forEach((f, i) => this.tone(f, f, 0.17, 'triangle', 0.12, i * 0.045));
-      } else if (type === 'crack') {
-        this.tone(260, 120, 0.06, 'sawtooth', 0.08);
-      } else if (type === 'break') {
-        this.tone(190, 44, 0.2, 'triangle', 0.22);
-        this.tone(320, 75, 0.12, 'sawtooth', 0.1);
-      } else if (type === 'place') {
-        this.tone(410, 520, 0.055, 'sine', 0.09);
+      const now = this.ctx.currentTime;
+      const vary = 0.94 + Math.random() * 0.12; // so repeats never sound identical
+      const v = this.volume * 1.5;
+      const tone = (f, to, dur, wave, peak, delay = 0, extra = {}) =>
+        this.voice({ at: now + delay, bus: this.sfxBus, type: wave, f: f * vary, to: to * vary, dur, peak: peak * v, ...extra });
+      const hiss = (dur, peak, filter, cutoff, cutoffTo, delay = 0, extra = {}) =>
+        this.voice({ at: now + delay, bus: this.sfxBus, noise: true, dur, peak: peak * v, filter, cutoff: cutoff * vary, cutoffTo, ...extra });
+      const chime = (notes, gap, peak) => notes.forEach((note, i) => {
+        tone(midiHz(note), midiHz(note), 0.35, 'triangle', peak, i * gap, { echo: 0.5 });
+        tone(midiHz(note + 12), midiHz(note + 12), 0.2, 'sine', peak * 0.4, i * gap);
+      });
+      switch (type) {
+        case 'jump':
+          tone(230, 560, 0.13, 'triangle', 0.17);
+          hiss(0.1, 0.06, 'bandpass', 900, 2600);
+          break;
+        case 'land':
+          tone(120, 50, 0.09, 'sine', 0.2);
+          hiss(0.08, 0.09, 'lowpass', 900, 200);
+          break;
+        case 'walljump':
+          tone(320, 760, 0.12, 'triangle', 0.17);
+          hiss(0.09, 0.12, 'bandpass', 2400, 900);
+          break;
+        case 'dash':
+          hiss(0.26, 0.3, 'bandpass', 4200, 350, 0, { q: 2.5 });
+          tone(520, 110, 0.18, 'sawtooth', 0.07);
+          tone(130, 45, 0.16, 'sine', 0.2);
+          break;
+        case 'slash':
+          hiss(0.14, 0.28, 'bandpass', 1400, 6500, 0, { q: 3 });
+          tone(1500, 500, 0.09, 'sawtooth', 0.04);
+          break;
+        case 'pogo':
+          tone(1480, 1460, 0.3, 'triangle', 0.13, 0, { echo: 0.45 });
+          tone(2217, 2190, 0.22, 'sine', 0.09);
+          tone(240, 600, 0.12, 'triangle', 0.16);
+          hiss(0.05, 0.2, 'highpass', 4000);
+          break;
+        case 'splat':
+          tone(260, 55, 0.18, 'sine', 0.25);
+          hiss(0.2, 0.22, 'lowpass', 2400, 180);
+          tone(500, 130, 0.1, 'square', 0.04, 0.02);
+          break;
+        case 'hook':
+          tone(600, 1400, 0.1, 'sine', 0.14, 0, { echo: 0.3 });
+          hiss(0.07, 0.08, 'highpass', 3000);
+          break;
+        case 'release':
+          tone(360, 720, 0.11, 'sine', 0.12);
+          hiss(0.14, 0.08, 'bandpass', 800, 3000);
+          break;
+        case 'orb':
+          chime([83, 90], 0.045, 0.1);
+          break;
+        case 'jump_orb':
+          chime([75, 82, 87], 0.04, 0.09);
+          break;
+        case 'star':
+          chime([79, 84, 88, 91], 0.045, 0.09);
+          break;
+        case 'checkpoint':
+          chime([72, 76, 79, 84], 0.09, 0.11);
+          break;
+        case 'win':
+          chime([72, 76, 79, 84, 88], 0.1, 0.13);
+          chime([60, 67], 0.3, 0.1);
+          break;
+        case 'bounce':
+          tone(180, 860, 0.24, 'sine', 0.22, 0, { echo: 0.25 });
+          tone(270, 1290, 0.18, 'triangle', 0.07);
+          break;
+        case 'die':
+          tone(300, 45, 0.45, 'sawtooth', 0.13, 0, { cutoff: 1800, cutoffTo: 200 });
+          tone(110, 35, 0.4, 'sine', 0.3);
+          hiss(0.3, 0.2, 'lowpass', 3200, 150);
+          break;
+        case 'crack':
+          hiss(0.06, 0.18, 'bandpass', 1900);
+          tone(230, 120, 0.05, 'square', 0.04);
+          break;
+        case 'break':
+          hiss(0.28, 0.3, 'lowpass', 2800, 120);
+          tone(140, 40, 0.22, 'sine', 0.24);
+          break;
+        case 'place':
+          tone(420, 620, 0.06, 'sine', 0.1);
+          break;
       }
     }
   };
@@ -1533,7 +1733,13 @@
     { id: 'astro', label: 'Space', cost: 18 },
     { id: 'samurai', label: 'Samurai', cost: 20 },
     { id: 'ninja', label: 'Ninja', cost: 22 },
-    { id: 'horns', label: 'Gold Horns', cost: 26 }
+    { id: 'horns', label: 'Gold Horns', cost: 26 },
+    { id: 'flower', label: 'Flower', cost: 0 },
+    { id: 'headphones', label: 'Headset', cost: 6 },
+    { id: 'frog', label: 'Frog', cost: 10 },
+    { id: 'mushroom', label: 'Mushroom', cost: 12 },
+    { id: 'propeller', label: 'Propeller', cost: 16 },
+    { id: 'antlers', label: 'Antlers', cost: 20 }
   ];
   const WING_OPTIONS = [
     { id: 'none', label: 'None', cost: 0 },
@@ -1553,7 +1759,11 @@
     { id: 'shadow', label: 'Shadow', cost: 22 },
     { id: 'neon', label: 'Neon', cost: 24 },
     { id: 'rainbow', label: 'Rainbow', cost: 26 },
-    { id: 'galaxy', label: 'Galaxy', cost: 30 }
+    { id: 'galaxy', label: 'Galaxy', cost: 30 },
+    { id: 'cloak', label: 'Cloak', cost: 0 },
+    { id: 'scarf', label: 'Scarf', cost: 6 },
+    { id: 'bee', label: 'Bee', cost: 10 },
+    { id: 'demon', label: 'Demon', cost: 18 }
   ];
 
   // Red Shards currency & unlocked shop items
@@ -1793,6 +2003,7 @@
   const btnRestart = document.getElementById('btnRestart');
   const btnMute = document.getElementById('btnMute');
   const paletteBar = document.getElementById('paletteBar');
+  const editBar = document.getElementById('editBar');
   const touchControls = document.getElementById('touchControls');
   const controlsHint = document.getElementById('controlsHint');
   const statPrimaryLabel = document.getElementById('statPrimaryLabel');
@@ -1825,6 +2036,9 @@
   let infLastY = 10;
 
   const customTiles = new Map();
+  const customMeta = new Map(); // key -> { r: rotation, d: direction, s: size, g: range, v: speed }
+  const NO_META = {};
+  function getMeta(k) { return (mode !== 'infinite' && customMeta.get(k)) || NO_META; }
   let currentBuildName = 'My Custom Build';
 
   // Active orbs respawn timers: Map<"gx,gy", secondsLeft>
@@ -1838,6 +2052,9 @@
   const collectedStars = new Set();
   // Undo stack for build editor
   const undoStack = [];
+  const redoStack = [];
+  let selectedKey = null;
+  const brush = { size: 1, box: false, r: 0, d: 1, s: 1, g: 3, v: 1 };
   let boxStartTile = null;
 
   // Player state
@@ -1899,6 +2116,79 @@
   }
 
   // Solid-color ghost of the character (current hat and wings included)
+  // Four-point glints, falling feathers and light rays
+  function spawnSparkles(x, y, color, count, speed = 120) {
+    if (!settings.particles) return;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, sp = speed * (0.3 + Math.random());
+      const life = 0.3 + Math.random() * 0.35;
+      particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, maxLife: life, size: 4 + Math.random() * 4, color, shape: 'spark' });
+    }
+  }
+  function spawnFeathers(x, y, color, count) {
+    if (!settings.particles) return;
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 ? 1 : -1;
+      const life = 0.6 + Math.random() * 0.4;
+      particles.push({
+        x: x + side * 8, y, vx: side * (50 + Math.random() * 130), vy: -40 + Math.random() * 90,
+        life, maxLife: life, size: 6 + Math.random() * 4, color, shape: 'feather', spin: Math.random() * 6
+      });
+    }
+  }
+  function burst(x, y, color) {
+    spawnRing(x, y, '#ffffff', 4, 30, 0.18, 6);
+    spawnRing(x, y, color, 10, 58, 0.4, 3);
+    spawnSparkles(x, y, '#ffffff', 5, 110);
+    spawnSparkles(x, y, color, 9, 190);
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      spawnStreaks(x, y, Math.cos(a), Math.sin(a), color, 1, 330, 0.05);
+    }
+  }
+
+  function sparkPath(x, y, r) {
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r, y);
+    ctx.quadraticCurveTo(x, y, x, y - r);
+  }
+
+  // Glow, light rays and orbiting glints around a pickup
+  function drawAura(x, y, rgb, seed, radius = 30) {
+    const pulse = 1 + Math.sin(globalTime * 4 + seed) * 0.12;
+    ctx.save();
+    ctx.translate(x, y);
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, radius * pulse);
+    g.addColorStop(0, `rgba(${rgb}, 0.55)`);
+    g.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, radius * pulse, 0, Math.PI * 2); ctx.fill();
+    if (settings.particles) {
+      ctx.rotate(globalTime * 0.8 + seed);
+      ctx.fillStyle = `rgba(${rgb}, 0.22)`;
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(radius * 1.25 * pulse, -3); ctx.lineTo(radius * 1.25 * pulse, 3); ctx.fill();
+      }
+      ctx.strokeStyle = `rgba(${rgb}, 0.8)`;
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 3; i++) {
+        const a = i * 2.094;
+        ctx.beginPath(); ctx.arc(0, 0, 18, a, a + 0.9); ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = -globalTime * 2.6 + i * 2.094;
+        sparkPath(Math.cos(a) * 23, Math.sin(a) * 11, 3 + Math.sin(globalTime * 9 + i * 2));
+      }
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function addAfterimage(color, life = 0.26) {
     if (!settings.trail) return;
     const img = document.createElement('canvas');
@@ -1965,7 +2255,9 @@
       else if (axis === 'y') side = isSolid(gx - 1, gy) ? [-1, 0] : [1, 0];
     }
     const x = gx * TILE + TILE / 2, y = gy * TILE + TILE / 2;
-    m = { type, axis, side, x, y, homeX: x, homeY: y, dir: 1, dead: false };
+    const meta = getMeta(k);
+    m = { type, axis, side, x, y, homeX: x, homeY: y, dir: meta.d || 1, dead: false,
+      size: type === 'blob' ? 1 : (meta.s || 1) * 2, range: (meta.g || 3) * TILE, speed: meta.v || 1 };
     mobs.set(k, m);
     return m;
   }
@@ -1976,10 +2268,10 @@
       const m = getMob(k, type);
       if (m.dead || !m.axis || Math.abs(m.homeX - player.x) > 1400) continue;
       const blob = type === 'blob';
-      const step = (blob ? MOB.blobSpeed : MOB.sawSpeed) * m.dir * dt;
+      const step = (blob ? MOB.blobSpeed : MOB.sawSpeed * m.speed) * m.dir * dt;
       const nx = m.x + (m.axis === 'x' ? step : 0);
       const ny = m.y + (m.axis === 'y' ? step : 0);
-      const half = 16;
+      const half = 16 * m.size;
       const aheadX = Math.floor((nx + (m.axis === 'x' ? m.dir * half : 0)) / TILE);
       const aheadY = Math.floor((ny + (m.axis === 'y' ? m.dir * half : 0)) / TILE);
       let turn = isSolid(aheadX, aheadY) || activeMap().get(tileKey(aheadX, aheadY)) === 'spike';
@@ -1987,7 +2279,7 @@
         // Never crawl off the surface it is stuck to
         turn = turn || !isSolid(aheadX + m.side[0], aheadY + m.side[1]);
       } else {
-        turn = turn || Math.abs(nx - m.homeX) > MOB.sawRange || Math.abs(ny - m.homeY) > MOB.sawRange;
+        turn = turn || Math.abs(nx - m.homeX) > m.range || Math.abs(ny - m.homeY) > m.range;
       }
       if (turn) m.dir *= -1;
       else { m.x = nx; m.y = ny; }
@@ -2005,7 +2297,7 @@
       if (!isMob(type)) continue;
       const m = getMob(k, type);
       if (m.dead) continue;
-      const radius = type === 'blob' ? 12 : 15;
+      const radius = type === 'blob' ? 12 : 15 * m.size;
       if (mobTouches(m, player.x + 2, player.y + 2, player.x + player.w - 2, player.y + player.h - 2, radius)) return true;
     }
     return false;
@@ -2042,18 +2334,28 @@
     for (const [k, type] of activeMap()) {
       if (!isMob(type)) continue;
       const m = getMob(k, type);
-      if (m.dead || !mobTouches(m, left, top, right, bottom, 16)) continue;
+      if (m.dead || !mobTouches(m, left, top, right, bottom, 16 * m.size)) continue;
       if (type === 'blob') {
         m.dead = true;
         addShards(1);
-        spawnRing(m.x, m.y, '#d9f99d', 8, 36, 0.28, 3);
-        spawnParticles(m.x, m.y, '#84cc16', 16, 190, 4);
+        spawnRing(m.x, m.y, '#e2e8f0', 8, 36, 0.28, 3);
+        spawnParticles(m.x, m.y, '#05070d', 16, 190, 4.5);
         spawnParticles(m.x, m.y, '#f43f5e', 4, 120, 3);
         AudioFX.play('splat');
         hitstopTimer = 0.04;
       }
-      if (slash.down && !slash.hit) pogoBounce(m.y - (type === 'blob' ? 8 : 15));
+      if (slash.down && !slash.hit) pogoBounce(m.y - (type === 'blob' ? 8 : 15 * m.size));
     }
+  }
+
+  // Hitbox of a spike tile, turned 0..3 quarter turns
+  function spikeRect(gx, gy) {
+    const x = gx * TILE, y = gy * TILE;
+    const r = getMeta(tileKey(gx, gy)).r || 0;
+    if (r === 1) return { x, y: y + 8, w: TILE - 18, h: TILE - 16 };
+    if (r === 2) return { x: x + 8, y, w: TILE - 16, h: TILE - 18 };
+    if (r === 3) return { x: x + 18, y: y + 8, w: TILE - 18, h: TILE - 16 };
+    return { x: x + 8, y: y + 18, w: TILE - 16, h: TILE - 18 };
   }
 
   function drawMobs() {
@@ -2069,28 +2371,45 @@
         x = m.x; y = m.y;
       }
       x -= cam.x; y -= cam.y;
-      if (x < -40 || x > width + 40 || y < -40 || y > height + 40) continue;
+      if (x < -90 || x > width + 90 || y < -90 || y > height + 90) continue;
       ctx.save();
       ctx.translate(x, y);
       if (type === 'blob') {
         if (m && m.side && m.side[0]) ctx.rotate(m.side[0] > 0 ? -Math.PI / 2 : Math.PI / 2);
         else if (m && m.side && m.side[1] < 0) ctx.rotate(Math.PI);
-        const wob = Math.sin(globalTime * 7 + x * 0.01 + k.length) * 0.09;
-        ctx.translate(0, 18);
-        ctx.scale(1 + wob, 1 - wob);
-        ctx.fillStyle = '#84cc16';
-        ctx.strokeStyle = '#3f6212';
-        ctx.lineWidth = 2;
+        const wob = Math.sin(globalTime * 7 + k.length) * 0.07;
+        ctx.translate(0, 19);
+        ctx.scale((m ? m.dir : getMeta(k).d || 1) * (1 + wob), 1 - wob);
+        // scuttling feet
+        ctx.strokeStyle = '#05070d';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-17, 0);
-        ctx.bezierCurveTo(-18, -32, 18, -32, 17, 0);
+        for (let i = -1; i <= 1; i++) {
+          const kick = Math.sin(globalTime * 14 + i * 2) * 2.5;
+          ctx.moveTo(i * 9, -5);
+          ctx.lineTo(i * 10 + kick, -1);
+        }
+        ctx.stroke();
+        // shell with short spikes
+        ctx.fillStyle = '#07090f';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-17, -3);
+        [[-22, -13], [-14, -14], [-15, -25], [-7, -21], [-2, -31], [4, -22], [13, -26], [13, -16], [21, -13], [17, -3]]
+          .forEach(([px, py]) => ctx.lineTo(px, py));
         ctx.closePath();
         ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.beginPath(); ctx.ellipse(-6, -17, 4.5, 2.6, -0.6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#1a2e05';
-        ctx.beginPath(); ctx.arc(-4, -9, 2.4, 0, Math.PI * 2); ctx.arc(6, -9, 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(2, -10, 2.8, 3.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(11, -10, 2.4, 3.4, 0, 0, Math.PI * 2);
+        ctx.fill();
       } else {
+        const size = (getMeta(k).s || 1) * 2.1;
+        ctx.scale(size, size);
         ctx.rotate(globalTime * 9);
         ctx.fillStyle = '#cbd5e1';
         ctx.strokeStyle = '#475569';
@@ -2136,6 +2455,7 @@
   const SLASH = { duration: 0.18, active: 0.15, cooldown: 0.28, pogoSpeed: 620 };
   const SWORD_COLORS = ['#f43f5e', '#fb923c', '#fde047', '#4ade80', '#22d3ee', '#60a5fa', '#c084fc', '#f472b6'];
   const slash = { time: 0, cooldown: 0, down: false, facing: 1, color: '#c084fc', hit: false };
+  const localSlash = slash;
   let slashQueued = false;
 
   function updateSlash(dt) {
@@ -2168,20 +2488,20 @@
     for (let gy = Math.floor(top / TILE); gy <= Math.floor(bottom / TILE); gy++) {
       for (let gx = Math.floor(left / TILE); gx <= Math.floor(right / TILE); gx++) {
         if (map.get(tileKey(gx, gy)) !== 'spike') continue;
-        const sx = gx * TILE + 4, sy = gy * TILE + 12;
-        if (right < sx || left > sx + TILE - 8 || bottom < sy || top > gy * TILE + TILE) continue;
-        pogoBounce(sy + 6);
+        const r = spikeRect(gx, gy);
+        if (right < r.x - 4 || left > r.x + r.w + 4 || bottom < r.y - 6 || top > r.y + r.h) continue;
+        pogoBounce(r.y);
         return;
       }
     }
   }
 
   // Smear-frame swing: one thick crescent that thins out, then the glow stick
-  function drawSlash() {
+  function drawSlash(slash = localSlash, px = player.x + player.w / 2, py = player.y + player.h / 2) {
     if (slash.time <= 0) return;
     const t = 1 - slash.time / SLASH.duration;
     ctx.save();
-    ctx.translate(player.x - cam.x + player.w / 2, player.y - cam.y + player.h / 2);
+    ctx.translate(px - cam.x, py - cam.y);
     if (slash.down) ctx.rotate(Math.PI / 2);
     else ctx.scale(slash.facing, 1);
     if (slash.down && slash.facing < 0) ctx.scale(1, -1);
@@ -2478,20 +2798,22 @@
   // --- Builder Draft (keeps your unsaved build safe) ---
   let draft = storage.get('hoppy_draft', null);
   let levelInMap = false; // true while a campaign level occupies customTiles
+  let guestWorld = false; // true while a friend's build occupies customTiles
 
   function saveDraft() {
-    if (levelInMap) return;
-    draft = { name: currentBuildName, tiles: Object.fromEntries(customTiles) };
+    if (levelInMap || guestWorld) return;
+    draft = { name: currentBuildName, tiles: Object.fromEntries(customTiles), meta: Object.fromEntries(customMeta) };
     storage.set('hoppy_draft', draft);
   }
   function builderData() {
-    if (!levelInMap) return { name: currentBuildName, tiles: Object.fromEntries(customTiles) };
+    if (!levelInMap && !guestWorld) return { name: currentBuildName, tiles: Object.fromEntries(customTiles), meta: Object.fromEntries(customMeta) };
     return draft || PRESET_BUILDS[0];
   }
 
   // --- Custom Level Loading / Encoding ---
   function loadBuildData(data) {
     levelInMap = LEVELS.includes(data);
+    guestWorld = false;
     mobs.clear();
     customTiles.clear();
     orbRespawns.clear();
@@ -2502,6 +2824,11 @@
     for (const [k, v] of Object.entries(data.tiles || {})) {
       customTiles.set(k, v);
     }
+    customMeta.clear();
+    for (const [k, v] of Object.entries(data.meta || {})) customMeta.set(k, { ...v });
+    undoStack.length = 0;
+    redoStack.length = 0;
+    selectedKey = null;
     currentBuildName = data.name || 'Custom Build';
     player.activeCheckpointKey = null;
     player.checkpointX = null;
@@ -2527,7 +2854,7 @@
 
   function encodeCurrentBuild() {
     const build = builderData();
-    const payload = JSON.stringify({ n: build.name, t: build.tiles });
+    const payload = JSON.stringify({ n: build.name, t: build.tiles, m: build.meta });
     const bytes = new TextEncoder().encode(payload);
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -2543,7 +2870,7 @@
     const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
     const json = JSON.parse(new TextDecoder().decode(bytes));
     if (!json || typeof json.t !== 'object') throw new Error('Invalid build data');
-    return { name: json.n || 'Shared Build', tiles: json.t };
+    return { name: json.n || 'Shared Build', tiles: json.t, meta: json.m };
   }
 
   // --- Player Reset & Respawn ---
@@ -2590,6 +2917,7 @@
     slashQueued = false;
     afterimages.length = 0;
     rings.length = 0;
+    player.airGlow = 0;
     trailTimer = 0;
     player.vx = 0;
     player.vy = 0;
@@ -2871,13 +3199,28 @@
         spawnRing(jx, jy + 4, '#a855f7', 4, 28, 0.4, 2.5, 0.4);
         spawnStreaks(jx, jy, 0, 1, '#d8b4fe', 10, 220, 0.8);
         spawnParticles(jx, jy, '#c084fc', 8, 120, 3);
-        addAfterimage('#c084fc', 0.3);
+        addAfterimage('#c084fc', 0.45);
+        spawnFeathers(jx, jy - 16, '#f5f3ff', 10);
+        spawnSparkles(jx, jy, '#e9d5ff', 14, 170);
+        spawnRing(jx, jy - 18, '#ffffff', 6, 52, 0.3, 4);
+        player.airGlow = 0.45;
       }
     }
 
     // Variable jump height cut
     if (jumpJustReleased && player.vy < -180 && player.dashTimer <= 0) {
       player.vy *= PHYSICS.jumpCut;
+    }
+
+    // Sparkle trail after a double jump
+    if (player.airGlow > 0) {
+      player.airGlow -= dt;
+      trailTimer -= dt;
+      if (trailTimer <= 0 && player.dashTimer <= 0) {
+        trailTimer = 0.05;
+        addAfterimage(player.airGlow > 0.22 ? '#e9d5ff' : '#a855f7', 0.24);
+        spawnSparkles(player.x + player.w / 2, player.y + player.h - 6, '#d8b4fe', 2, 50);
+      }
     }
 
     // --- Move & Collide X ---
@@ -3086,10 +3429,7 @@
 
         if (type === 'spike') {
           // Generous forgiving hitbox
-          const sx = gx * TILE + 8;
-          const sy = gy * TILE + 18;
-          const sw = TILE - 16;
-          const sh = TILE - 18;
+          const { x: sx, y: sy, w: sw, h: sh } = spikeRect(gx, gy);
           if (player.x < sx + sw && player.x + player.w > sx && player.y < sy + sh && player.y + player.h > sy) {
             respawnPlayer(true);
             return;
@@ -3102,7 +3442,7 @@
             jumpOrbRespawns.set(k, 2.2);
             AudioFX.play('jump_orb');
             spawnParticles(jx, jy, '#a855f7', 12, 165, 4);
-            spawnRing(jx, jy, '#d8b4fe', 10, 42, 0.32, 3);
+            burst(jx, jy, '#c084fc');
           }
         } else if (type === 'orb' && !orbRespawns.has(k)) {
           const ox = gx * TILE + TILE / 2;
@@ -3113,7 +3453,7 @@
             orbRespawns.set(k, 2.2);
             AudioFX.play('orb');
             spawnParticles(ox, oy, '#38bdf8', 12, 160, 4);
-            spawnRing(ox, oy, '#bae6fd', 10, 42, 0.32, 3);
+            burst(ox, oy, '#7dd3fc');
             screenShake(3, 0.08);
           }
         } else if (type === 'checkpoint') {
@@ -3161,6 +3501,7 @@
             collectedStars.add(k);
             AudioFX.play('star');
             spawnParticles(stx, sty, '#fde047', 12, 160, 3.8);
+            burst(stx, sty, '#fde047');
           }
         } else if (type === 'goal' && (mode === 'custom' || mode === 'levels')) {
           const fx = gx * TILE + TILE / 2;
@@ -3233,7 +3574,13 @@
       const p = particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      if (p.streak) {
+      if (p.shape === 'feather') {
+        p.vx *= Math.pow(0.08, dt);
+        p.vy += (60 - p.vy) * Math.min(1, dt * 3);
+        p.spin += dt * 4;
+      } else if (p.shape === 'spark') {
+        p.vx *= Math.pow(0.05, dt); p.vy *= Math.pow(0.05, dt);
+      } else if (p.streak) {
         const drag = Math.pow(0.02, dt);
         p.vx *= drag; p.vy *= drag;
       } else {
@@ -3520,6 +3867,7 @@
             const bob = Math.sin(globalTime * 4.5 + gx * 0.8) * 3.5;
             const scx = sx + TILE / 2;
             const scy = sy + TILE / 2 + bob;
+            drawAura(scx, scy, '253, 224, 71', gx, 24);
             ctx.fillStyle = '#fde047';
             ctx.beginPath();
             for (let i = 0; i < 10; i++) {
@@ -3535,6 +3883,10 @@
             ctx.stroke();
           }
         } else if (type === 'spike') {
+          ctx.save();
+          ctx.translate(sx + TILE / 2, sy + TILE / 2);
+          ctx.rotate((getMeta(k).r || 0) * Math.PI / 2);
+          ctx.translate(-sx - TILE / 2, -sy - TILE / 2);
           ctx.fillStyle = '#f43f5e';
           for (let i = 0; i < 2; i++) {
             const bx = sx + i * 20;
@@ -3553,6 +3905,7 @@
             ctx.fill();
             ctx.fillStyle = '#f43f5e';
           }
+          ctx.restore();
         } else if (type === 'orb') {
           const respawning = orbRespawns.has(k);
           const bob = Math.sin(globalTime * 4 + gx) * 4;
@@ -3567,6 +3920,7 @@
             ctx.stroke();
             ctx.setLineDash([]);
           } else {
+            drawAura(cx, cy, '56, 189, 248', gx);
             ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
             ctx.beginPath();
             ctx.arc(cx, cy, 15 + Math.sin(globalTime * 6) * 2, 0, Math.PI * 2);
@@ -3598,6 +3952,7 @@
             ctx.stroke();
             ctx.setLineDash([]);
           } else {
+            drawAura(jcx, jcy, '168, 85, 247', gx, 34);
             ctx.fillStyle = 'rgba(168, 85, 247, 0.28)';
             ctx.beginPath();
             ctx.arc(jcx, jcy, 16 + Math.sin(globalTime * 6) * 2, 0, Math.PI * 2);
@@ -3630,6 +3985,7 @@
             ctx.stroke();
             ctx.setLineDash([]);
           }
+          drawAura(acx, acy, '244, 63, 94', gx);
           ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
           ctx.beginPath();
           ctx.arc(acx, acy, 17, 0, Math.PI * 2);
@@ -3706,7 +4062,7 @@
 
     // Build mode hover & area delete preview
     if (subMode === 'build' && hoverTile) {
-      if (selectedTool === 'erase_rect' && boxStartTile) {
+      if (boxStartTile) {
         const minGx = Math.min(boxStartTile.gx, hoverTile.gx);
         const maxGx = Math.max(boxStartTile.gx, hoverTile.gx);
         const minGy = Math.min(boxStartTile.gy, hoverTile.gy);
@@ -3715,9 +4071,10 @@
         const ry = Math.round(minGy * TILE - cam.y);
         const rw = (maxGx - minGx + 1) * TILE;
         const rh = (maxGy - minGy + 1) * TILE;
-        ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
+        const filling = selectedTool !== 'erase_rect';
+        ctx.fillStyle = filling ? 'rgba(56, 189, 248, 0.22)' : 'rgba(244, 63, 94, 0.22)';
         ctx.fillRect(rx, ry, rw, rh);
-        ctx.strokeStyle = '#f43f5e';
+        ctx.strokeStyle = filling ? '#38bdf8' : '#f43f5e';
         ctx.lineWidth = 2;
         ctx.strokeRect(rx + 1, ry + 1, rw - 2, rh - 2);
       } else {
@@ -3725,9 +4082,84 @@
         const hy = Math.round(hoverTile.gy * TILE - cam.y);
         ctx.strokeStyle = (selectedTool === 'erase' || selectedTool === 'erase_rect') ? '#f43f5e' : '#38bdf8';
         ctx.lineWidth = 2;
-        ctx.strokeRect(hx + 1, hy + 1, TILE - 2, TILE - 2);
+        const n = (selectedTool === 'select' || selectedTool === 'erase_rect' || brush.box) ? 1 : brush.size;
+        const off = Math.floor((n - 1) / 2) * TILE;
+        ctx.strokeRect(hx - off + 1, hy - off + 1, n * TILE - 2, n * TILE - 2);
       }
     }
+  }
+
+  // Extra hats and wings, shared by the game and the shop icons
+  function drawExtraHat(c, id, time) {
+    const dot = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
+    c.lineWidth = 1.5;
+    if (id === 'flower') {
+      for (let i = 0; i < 5; i++) dot(5 + Math.cos(i * 1.257) * 4.5, -25 + Math.sin(i * 1.257) * 4.5, 3.8, '#f9a8d4');
+      dot(5, -25, 3, '#fde047');
+    } else if (id === 'headphones') {
+      c.strokeStyle = '#1e293b'; c.lineWidth = 3.5;
+      c.beginPath(); c.arc(0, -12, 14.5, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+      c.fillStyle = '#f43f5e';
+      c.beginPath(); c.roundRect(-17, -16, 7, 11, 3); c.roundRect(10, -16, 7, 11, 3); c.fill();
+    } else if (id === 'frog') {
+      c.fillStyle = '#22c55e';
+      c.beginPath(); c.arc(0, -17, 13, Math.PI, 0); c.fill();
+      for (const x of [-7, 7]) { dot(x, -29, 5.5, '#22c55e'); dot(x, -30, 3.2, '#fff'); dot(x + 1, -30, 1.6, '#052e16'); }
+    } else if (id === 'mushroom') {
+      c.fillStyle = '#dc2626'; c.strokeStyle = '#7f1d1d';
+      c.beginPath(); c.moveTo(-18, -19); c.bezierCurveTo(-17, -40, 17, -40, 18, -19); c.closePath(); c.fill(); c.stroke();
+      dot(-8, -26, 3, '#fff'); dot(3, -30, 3.5, '#fff'); dot(11, -23, 2.4, '#fff');
+    } else if (id === 'propeller') {
+      c.fillStyle = '#2563eb';
+      c.beginPath(); c.arc(0, -18.5, 12, Math.PI, 0); c.fill();
+      c.fillStyle = '#facc15'; c.fillRect(-1.5, -36, 3, 7);
+      const w = 12 * Math.abs(Math.cos(time * 14)) + 2;
+      c.fillStyle = '#ef4444';
+      c.beginPath(); c.ellipse(-w / 2, -36, w / 2, 2.6, 0, 0, Math.PI * 2); c.ellipse(w / 2, -36, w / 2, 2.6, 0, 0, Math.PI * 2); c.fill();
+    } else if (id === 'antlers') {
+      c.strokeStyle = '#d6a66a'; c.lineWidth = 3; c.lineCap = 'round';
+      c.beginPath();
+      for (const d of [-1, 1]) {
+        c.moveTo(d * 5, -21); c.lineTo(d * 12, -31); c.lineTo(d * 11, -40);
+        c.moveTo(d * 12, -31); c.lineTo(d * 20, -35);
+        c.moveTo(d * 9, -27); c.lineTo(d * 17, -26);
+      }
+      c.stroke();
+    }
+  }
+
+  function drawExtraWing(c, id, time, flap) {
+    c.save();
+    c.lineWidth = 1.5;
+    if (id === 'cloak') {
+      const sway = Math.sin(time * 7) * 2.5 + flap * 8;
+      c.fillStyle = '#475569'; c.strokeStyle = '#0f172a';
+      c.beginPath();
+      c.moveTo(4, -2); c.quadraticCurveTo(-12, -1, -19 - sway, 17);
+      c.lineTo(-12 - sway * 0.5, 13); c.lineTo(-8, 18); c.lineTo(-3, 13); c.lineTo(3, 17);
+      c.closePath(); c.fill(); c.stroke();
+    } else if (id === 'scarf') {
+      c.strokeStyle = '#f43f5e'; c.lineCap = 'round';
+      for (const [w, y, p] of [[5, 0, 0], [3.5, 3, 1.4]]) {
+        c.lineWidth = w;
+        c.beginPath(); c.moveTo(0, y);
+        c.quadraticCurveTo(-12, y - 3 + Math.sin(time * 9 + p) * 4, -23, y + 1 + Math.sin(time * 9 + p + 2) * 4);
+        c.stroke();
+      }
+    } else if (id === 'bee') {
+      c.translate(-5, -3); c.rotate(-0.25 + Math.sin(time * 38) * 0.3);
+      c.fillStyle = 'rgba(224, 242, 254, 0.8)'; c.strokeStyle = '#7dd3fc';
+      c.beginPath(); c.ellipse(-10, -8, 11, 6, -0.6, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(-11, 1, 8, 4.5, 0.15, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (id === 'demon') {
+      c.translate(-6, -2); c.rotate(-0.3 + flap);
+      c.fillStyle = '#7f1d1d'; c.strokeStyle = '#f87171';
+      c.beginPath();
+      c.moveTo(0, 0); c.lineTo(-10, -18); c.lineTo(-27, -15); c.quadraticCurveTo(-19, -9, -22, -1);
+      c.quadraticCurveTo(-14, -4, -14, 7); c.quadraticCurveTo(-8, 1, 0, 6);
+      c.closePath(); c.fill(); c.stroke();
+    }
+    c.restore();
   }
 
   // Reusable Character Renderer (used in game & customization preview)
@@ -3754,6 +4186,7 @@
     poseUpper();
 
     // --- Wings / Back slot ---
+    drawExtraWing(c, opts.wings, time, flap);
     if (opts.wings === 'angel') {
       c.save();
       c.translate(-6, -2);
@@ -4036,6 +4469,7 @@
     c.translate(0, -19.5);
     c.rotate(-0.17);
     c.translate(0, 19.5);
+    drawExtraHat(c, opts.hat, time);
     if (opts.hat === 'cowboy') {
       c.fillStyle = '#92400e';
       c.strokeStyle = '#451a03';
@@ -4221,6 +4655,7 @@
     if (subMode === 'build') drawGrid();
     drawTiles();
     drawMobs();
+    if (subMode === 'build') drawEditorGuides();
 
     // Afterimages
     for (const a of afterimages) {
@@ -4262,6 +4697,7 @@
       customization, globalTime, player.vy, player.grounded, player.runCycle, 1
     );
 
+    drawFriends();
     drawSlash();
 
     // Particles
@@ -4270,7 +4706,15 @@
       const x = p.x - cam.x, y = p.y - cam.y;
       ctx.globalAlpha = Math.min(1, t * 1.6);
       ctx.beginPath();
-      if (p.streak) {
+      if (p.shape === 'spark') {
+        ctx.fillStyle = p.color;
+        sparkPath(x, y, p.size * (0.3 + t));
+        ctx.fill();
+      } else if (p.shape === 'feather') {
+        ctx.fillStyle = p.color;
+        ctx.ellipse(x + Math.sin(p.spin) * 4, y, p.size, p.size * 0.34, Math.sin(p.spin) * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.streak) {
         ctx.strokeStyle = p.color;
         ctx.lineWidth = p.size * t + 0.5;
         ctx.lineCap = 'round';
@@ -4302,12 +4746,34 @@
   function renderPreview() {
     if (document.getElementById('modalCustomize').classList.contains('hidden')) return;
     pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
-    // Subtle platform
+    const sword = customization.swordRandom
+      ? SWORD_COLORS[Math.floor(globalTime * 2) % SWORD_COLORS.length]
+      : (customization.swordColor || '#c084fc');
+    const glow = pCtx.createRadialGradient(130, 80, 8, 130, 80, 90);
+    glow.addColorStop(0, sword + '55');
+    glow.addColorStop(1, sword + '00');
+    pCtx.fillStyle = glow;
+    pCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
     pCtx.fillStyle = '#334155';
-    pCtx.fillRect(40, 82, 100, 12);
+    pCtx.fillRect(60, 126, 140, 14);
     pCtx.fillStyle = '#38bdf8';
-    pCtx.fillRect(40, 82, 100, 3);
-    drawCharacter(pCtx, 90, 62, 1, 1.3, 1.3, customization, globalTime, 0, true, globalTime * 0, 1);
+    pCtx.fillRect(60, 126, 140, 3);
+    // alternate between standing and walking
+    const walking = globalTime % 6 > 3;
+    drawCharacter(pCtx, 126, 94, 1, 1.8, 1.8, customization, globalTime, 0, true, walking ? globalTime * 14 : 0, 1);
+    pCtx.save();
+    pCtx.lineCap = 'round';
+    pCtx.shadowColor = sword;
+    pCtx.shadowBlur = 14;
+    for (const [w, color] of [[8, sword], [3, '#ffffff']]) {
+      pCtx.lineWidth = w;
+      pCtx.strokeStyle = color;
+      pCtx.beginPath();
+      pCtx.moveTo(152, 104);
+      pCtx.lineTo(186, 68 + Math.sin(globalTime * 2.6) * 3);
+      pCtx.stroke();
+    }
+    pCtx.restore();
   }
 
   // --- Main Loop ---
@@ -4344,6 +4810,7 @@
     btnModeCustom.classList.remove('active');
     btnTogglePlayEdit.style.display = 'none';
     paletteBar.classList.add('hidden');
+    editBar.classList.add('hidden');
     touchControls.classList.add('show-touch');
     controlsHint.style.display = '';
     canvas.classList.add('playing');
@@ -4379,6 +4846,7 @@
       subMode = 'play';
       btnTogglePlayEdit.style.display = 'none';
       paletteBar.classList.add('hidden');
+    editBar.classList.add('hidden');
       touchControls.classList.add('show-touch');
       controlsHint.style.display = '';
       canvas.classList.add('playing');
@@ -4387,7 +4855,7 @@
       renderLevelGrid();
       openModal('modalLevels');
     } else {
-      if (levelInMap) loadBuildData(builderData());
+      if (levelInMap || (guestWorld && !net.isGuest())) loadBuildData(builderData());
       btnTogglePlayEdit.style.display = 'inline-flex';
       setSubMode('play');
       findCustomSpawn();
@@ -4396,11 +4864,14 @@
   }
 
   function setSubMode(newSub) {
+    if (newSub === 'build' && guestWorld) { showToast('Only the room creator can edit this map'); return; }
     subMode = newSub;
     if (subMode === 'build') {
       btnTogglePlayEdit.textContent = 'Play';
       btnTogglePlayEdit.className = 'btn primary';
       paletteBar.classList.remove('hidden');
+      editBar.classList.remove('hidden');
+      mobs.clear();
       touchControls.classList.remove('show-touch');
       controlsHint.style.display = 'none';
       canvas.classList.remove('playing');
@@ -4409,6 +4880,7 @@
       btnTogglePlayEdit.textContent = 'Edit';
       btnTogglePlayEdit.className = 'btn warm';
       paletteBar.classList.add('hidden');
+    editBar.classList.add('hidden');
       touchControls.classList.add('show-touch');
       controlsHint.style.display = '';
       canvas.classList.add('playing');
@@ -4439,6 +4911,12 @@
       return;
     }
     if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+
+    if (subMode === 'build') {
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); redo(); return; }
+      if (e.code === 'KeyQ') { editObject('rotate'); return; }
+    }
 
     const kb = settings.keybinds;
     if (matchesKey(e, kb.left) || e.code === 'ArrowLeft') keys.left = true;
@@ -4555,25 +5033,158 @@
     return { gx: Math.floor(x / TILE), gy: Math.floor(y / TILE) };
   }
 
+  function placeTile(k, tool) {
+    if (tool === 'spawn' || tool === 'goal') {
+      for (const [tk, tv] of customTiles.entries()) if (tv === tool) customTiles.delete(tk);
+    }
+    customTiles.set(k, tool);
+    const meta = {};
+    if (tool === 'spike' && brush.r) meta.r = brush.r;
+    if (tool === 'blob' && brush.d < 0) meta.d = -1;
+    if (tool === 'saw_h' || tool === 'saw_v') Object.assign(meta, { d: brush.d, s: brush.s, g: brush.g, v: brush.v });
+    if (Object.keys(meta).length) customMeta.set(k, meta);
+    else customMeta.delete(k);
+  }
+
+  function removeTile(k) {
+    customMeta.delete(k);
+    return customTiles.delete(k);
+  }
+
   function applyTileTool(gx, gy, action) {
-    const k = tileKey(gx, gy);
-    if (action === 'erase' || selectedTool === 'erase') {
-      customTiles.delete(k);
-    } else {
-      if (selectedTool === 'spawn') {
-        for (const [tk, tv] of customTiles.entries()) if (tv === 'spawn') customTiles.delete(tk);
-      } else if (selectedTool === 'goal') {
-        for (const [tk, tv] of customTiles.entries()) if (tv === 'goal') customTiles.delete(tk);
+    const erasing = action === 'erase' || selectedTool === 'erase';
+    const single = !erasing && ['spawn', 'goal', 'checkpoint'].includes(selectedTool);
+    const n = single ? 1 : brush.size;
+    const off = Math.floor((n - 1) / 2);
+    for (let dy = 0; dy < n; dy++) {
+      for (let dx = 0; dx < n; dx++) {
+        const k = tileKey(gx - off + dx, gy - off + dy);
+        if (erasing) removeTile(k);
+        else placeTile(k, selectedTool);
       }
-      customTiles.set(k, selectedTool);
-      AudioFX.play('place');
+    }
+    if (!erasing) AudioFX.play('place');
+  }
+
+  function snapshot() {
+    return { t: new Map(customTiles), m: new Map([...customMeta].map(([k, v]) => [k, { ...v }])) };
+  }
+  function restore(snap) {
+    customTiles.clear();
+    customMeta.clear();
+    mobs.clear();
+    selectedKey = null;
+    for (const [k, v] of snap.t) customTiles.set(k, v);
+    for (const [k, v] of snap.m) customMeta.set(k, v);
+  }
+  function undo() {
+    if (!undoStack.length) { showToast('Nothing to undo'); return; }
+    redoStack.push(snapshot());
+    restore(undoStack.pop());
+    saveDraft();
+    AudioFX.play('place');
+  }
+  function redo() {
+    if (!redoStack.length) { showToast('Nothing to redo'); return; }
+    undoStack.push(snapshot());
+    restore(redoStack.pop());
+    saveDraft();
+    AudioFX.play('place');
+  }
+
+  // Rotate / Size / Range / Speed change the selected object, otherwise the next one you place
+  function editObject(what) {
+    const k = selectedTool === 'select' ? selectedKey : null;
+    let type = k ? customTiles.get(k) : selectedTool;
+    const saw = type === 'saw_h' || type === 'saw_v';
+    if (what === 'rotate' ? !(saw || type === 'spike' || type === 'blob') : !saw) {
+      showToast(what === 'rotate' ? 'Pick or select a spike, saw or blob' : 'Pick or select a saw');
+      return;
+    }
+    const v = k ? { r: 0, d: 1, s: 1, g: 3, v: 1, ...customMeta.get(k) } : brush;
+    if (k) pushUndo();
+    const next = (list, value) => list[(list.indexOf(value) + 1) % list.length];
+    if (what === 'rotate') {
+      if (type === 'spike') {
+        v.r = (v.r + 1) % 4;
+        showToast(`Spikes point ${['up', 'right', 'down', 'left'][v.r]}`);
+      } else if (saw) {
+        // right -> down -> left -> up
+        const i = (type === 'saw_h' ? (v.d > 0 ? 0 : 2) : (v.d > 0 ? 1 : 3));
+        const j = (i + 1) % 4;
+        type = j % 2 ? 'saw_v' : 'saw_h';
+        v.d = j < 2 ? 1 : -1;
+        showToast(`Saw starts ${['right →', 'down ↓', 'left ←', 'up ↑'][j]}`);
+      } else {
+        v.d = -v.d;
+        showToast(v.d > 0 ? 'Blob starts right / down' : 'Blob starts left / up');
+      }
+    } else if (what === 'size') v.s = next([0.5, 1, 1.5], v.s);
+    else if (what === 'range') v.g = next([1, 2, 3, 4, 6, 8], v.g);
+    else v.v = next([0.5, 1, 1.75, 2.5], v.v);
+
+    if (k) {
+      customTiles.set(k, type);
+      customMeta.set(k, v);
+      saveDraft();
+    } else if (saw) {
+      selectTool(type);
+    }
+    mobs.clear();
+    refreshEditBar();
+  }
+
+  function refreshEditBar() {
+    const k = selectedTool === 'select' ? selectedKey : null;
+    const v = k ? { s: 1, g: 3, v: 1, ...customMeta.get(k) } : brush;
+    document.getElementById('btnBrush').textContent = `Brush ${brush.size}×${brush.size}`;
+    document.getElementById('btnBox').classList.toggle('active', brush.box);
+    document.getElementById('btnSelect').classList.toggle('active', selectedTool === 'select');
+    document.getElementById('btnSawSize').textContent = `Saw Size ${v.s < 1 ? 'S' : v.s > 1 ? 'L' : 'M'}`;
+    document.getElementById('btnSawRange').textContent = `Range ${v.g}`;
+    document.getElementById('btnSawSpeed').textContent = `Speed ${v.v}×`;
+  }
+
+  function selectTool(tool) {
+    selectedTool = tool;
+    selectedKey = null;
+    document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+    refreshEditBar();
+  }
+
+  // Arrows, travel distance and selection box shown while editing
+  function drawEditorGuides() {
+    for (const [k, type] of customTiles) {
+      if (type !== 'saw_h' && type !== 'saw_v') continue;
+      const [gx, gy] = parseKey(k);
+      const meta = getMeta(k);
+      const x = gx * TILE + TILE / 2 - cam.x, y = gy * TILE + TILE / 2 - cam.y;
+      const len = (meta.g || 3) * TILE, d = meta.d || 1;
+      ctx.save();
+      ctx.translate(x, y);
+      if (type === 'saw_v') ctx.rotate(Math.PI / 2);
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len, 0); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.moveTo(d * 58, 0); ctx.lineTo(d * 46, -9); ctx.lineTo(d * 46, 9); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    if (selectedTool === 'select' && selectedKey) {
+      const [gx, gy] = parseKey(selectedKey);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(gx * TILE - cam.x - 2, gy * TILE - cam.y - 2, TILE + 4, TILE + 4);
     }
   }
 
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   function pushUndo() {
-    undoStack.push(new Map(customTiles));
-    if (undoStack.length > 30) undoStack.shift();
+    undoStack.push(snapshot());
+    redoStack.length = 0;
+    if (undoStack.length > 60) undoStack.shift();
   }
 
   // Multi-touch tracking for Build mode: 1 finger = build/erase, 2 fingers = pan camera
@@ -4597,9 +5208,7 @@
       if (activeTouches.size >= 2) {
         // Second finger landed -> cancel build stroke (and undo accidental tile placed < 180ms ago) and switch to pan!
         if (pushedUndoThisStroke && performance.now() - singleTouchStartTime < 220 && undoStack.length > 0) {
-          const prev = undoStack.pop();
-          customTiles.clear();
-          for (const [k, v] of prev.entries()) customTiles.set(k, v);
+          restore(undoStack.pop());
           saveDraft();
         }
         isDrawing = false;
@@ -4620,7 +5229,13 @@
       return;
     }
     const { gx, gy } = screenToTile(e.clientX, e.clientY);
-    if (selectedTool === 'erase_rect') {
+    if (selectedTool === 'select') {
+      const k = tileKey(gx, gy);
+      selectedKey = customTiles.has(k) ? k : null;
+      refreshEditBar();
+      return;
+    }
+    if (selectedTool === 'erase_rect' || (brush.box && selectedTool !== 'erase')) {
       boxStartTile = { gx, gy };
       hoverTile = { gx, gy };
       return;
@@ -4654,6 +5269,7 @@
       return;
     }
     if (isDrawing && !twoFingerPanning && selectedTool !== 'erase_rect') {
+      if (selectedTool === 'select') return;
       applyTileTool(hoverTile.gx, hoverTile.gy, drawAction);
     }
   });
@@ -4667,18 +5283,21 @@
         lastTouchMid = null;
       }
     }
-    if (selectedTool === 'erase_rect' && boxStartTile && hoverTile && !twoFingerPanning) {
+    if (boxStartTile && hoverTile && !twoFingerPanning) {
       pushUndo();
       const minGx = Math.min(boxStartTile.gx, hoverTile.gx);
       const maxGx = Math.max(boxStartTile.gx, hoverTile.gx);
       const minGy = Math.min(boxStartTile.gy, hoverTile.gy);
       const maxGy = Math.max(boxStartTile.gy, hoverTile.gy);
       let removed = 0;
+      const filling = selectedTool !== 'erase_rect';
       for (let gy = minGy; gy <= maxGy; gy++) {
         for (let gx = minGx; gx <= maxGx; gx++) {
-          if (customTiles.delete(tileKey(gx, gy))) removed++;
+          if (filling) placeTile(tileKey(gx, gy), selectedTool);
+          else if (removeTile(tileKey(gx, gy))) removed++;
         }
       }
+      if (filling) AudioFX.play('place');
       if (removed > 0) {
         AudioFX.play('break');
         showToast(`Deleted ${removed} tile${removed === 1 ? '' : 's'}`);
@@ -4734,27 +5353,23 @@
 
   // Palette buttons
   document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedTool = btn.dataset.tool;
-    });
+    btn.addEventListener('click', () => selectTool(btn.dataset.tool));
   });
-  document.getElementById('btnUndo').addEventListener('click', () => {
-    if (undoStack.length === 0) {
-      showToast('Nothing to undo');
-      return;
-    }
-    const prev = undoStack.pop();
-    customTiles.clear();
-    for (const [k, v] of prev.entries()) customTiles.set(k, v);
-    saveDraft();
-    AudioFX.play('place');
-    showToast('Undid last change');
-  });
+  const onClick = (id, fn) => document.getElementById(id).addEventListener('click', fn);
+  onClick('btnUndo', undo);
+  onClick('btnRedo', redo);
+  onClick('btnSelect', () => { selectTool('select'); showToast('Tap an object, then use Rotate, Size, Range or Speed'); });
+  onClick('btnRotate', () => editObject('rotate'));
+  onClick('btnSawSize', () => editObject('size'));
+  onClick('btnSawRange', () => editObject('range'));
+  onClick('btnSawSpeed', () => editObject('speed'));
+  onClick('btnBrush', () => { brush.size = brush.size % 3 + 1; refreshEditBar(); });
+  onClick('btnBox', () => { brush.box = !brush.box; refreshEditBar(); });
   document.getElementById('btnClearLevel').addEventListener('click', () => {
     pushUndo();
     customTiles.clear();
+    customMeta.clear();
+    selectedKey = null;
     customTiles.set('2,10', 'block');
     customTiles.set('3,10', 'block');
     customTiles.set('4,10', 'block');
@@ -4833,6 +5448,7 @@
       g.translate(0, -19.5);
       g.rotate(-0.15);
       g.translate(0, 19.5);
+      drawExtraHat(g, hatId, 0);
       if (hatId === 'cowboy') {
         g.fillStyle = '#92400e'; g.strokeStyle = '#451a03'; g.lineWidth = 1.5;
         g.beginPath(); g.ellipse(0, -19.5, 19, 4.5, -0.05, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -4916,6 +5532,7 @@
       g.save();
       g.translate(66, 48);
       g.scale(1.85, 1.85);
+      drawExtraWing(g, wingId, 0, 0);
       if (wingId === 'angel') {
         g.fillStyle = '#f8fafc'; g.strokeStyle = '#94a3b8'; g.lineWidth = 1.5;
         g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-18, -14, -24, -2); g.quadraticCurveTo(-16, 4, -18, 9); g.quadraticCurveTo(-8, 8, 0, 5); g.closePath(); g.fill(); g.stroke();
@@ -4998,6 +5615,7 @@
       btn.title = unlocked ? h.label : `${h.label} (${h.cost} Red Shards)`;
       btn.setAttribute('aria-label', btn.title);
       btn.appendChild(drawIconCanvas(h.id === 'none' ? null : h.id, null, h.id === 'none'));
+      btn.insertAdjacentHTML('beforeend', `<span class="chip-name">${h.label}</span>`);
       if (!unlocked) {
         const tag = document.createElement('span');
         tag.className = 'price-tag';
@@ -5036,6 +5654,7 @@
       btn.title = unlocked ? w.label : `${w.label} (${w.cost} Red Shards)`;
       btn.setAttribute('aria-label', btn.title);
       btn.appendChild(drawIconCanvas(null, w.id === 'none' ? null : w.id, w.id === 'none'));
+      btn.insertAdjacentHTML('beforeend', `<span class="chip-name">${w.label}</span>`);
       if (!unlocked) {
         const tag = document.createElement('span');
         tag.className = 'price-tag';
@@ -5066,6 +5685,17 @@
     });
   }
   refreshShopChips();
+
+  document.getElementById('btnRandomLook').addEventListener('click', () => {
+    const any = list => list[Math.floor(Math.random() * list.length)];
+    customization.hat = any(HAT_OPTIONS.filter(h => isItemUnlocked('hat_' + h.id, h.cost))).id;
+    customization.wings = any(WING_OPTIONS.filter(w => isItemUnlocked('wing_' + w.id, w.cost))).id;
+    customization.color = any(COLOR_PRESETS);
+    colorPickerInput.value = customization.color;
+    swatchRow.querySelectorAll('.color-swatch').forEach((el, i) => el.classList.toggle('active', COLOR_PRESETS[i] === customization.color));
+    saveCustom();
+    refreshShopChips();
+  });
 
   btnCustomize.addEventListener('click', () => { AudioFX.init(); openModal('modalCustomize'); });
 
@@ -5110,8 +5740,8 @@
     const rawName = document.getElementById('publishNameInput').value.trim();
     const name = rawName || `My Build ${savedBuilds.length + 1}`;
     const code = (name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 5).toUpperCase() || 'BUILD') + '-' + (10 + Math.floor(Math.random() * 89));
-    const tilesObj = { ...builderData().tiles };
-    const entry = { name, code, author: 'by You', desc: 'Saved to your builds list', tiles: tilesObj };
+    const build = builderData();
+    const entry = { name, code, author: 'by You', desc: 'Saved to your builds list', tiles: { ...build.tiles }, meta: { ...build.meta } };
     savedBuilds.unshift(entry);
     storage.set('hoppy_saved_builds', savedBuilds);
     if (levelInMap) {
@@ -5170,6 +5800,7 @@
     btnModeCustom.classList.remove('active');
     btnTogglePlayEdit.style.display = 'none';
     paletteBar.classList.add('hidden');
+    editBar.classList.add('hidden');
     touchControls.classList.add('show-touch');
     controlsHint.style.display = '';
     canvas.classList.add('playing');
@@ -5188,6 +5819,7 @@
     btnModeCustom.classList.remove('active');
     btnTogglePlayEdit.style.display = 'none';
     paletteBar.classList.add('hidden');
+    editBar.classList.add('hidden');
     touchControls.classList.add('show-touch');
     controlsHint.style.display = '';
     canvas.classList.add('playing');
@@ -5207,6 +5839,7 @@
       btnModeCustom.classList.remove('active');
       btnTogglePlayEdit.style.display = 'none';
       paletteBar.classList.add('hidden');
+    editBar.classList.add('hidden');
       touchControls.classList.add('show-touch');
       controlsHint.style.display = '';
       canvas.classList.add('playing');
@@ -5503,6 +6136,288 @@
   });
 
   document.getElementById('btnLoadCode').addEventListener('click', hideHome);
+
+  // --- Online multiplayer (peer to peer, room codes) ---
+  const net = (() => {
+    const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
+    const PREFIX = 'hoppy-room-';
+    const SERVER = window.HOPPY_PEER_SERVER || {};
+    const friends = new Map();
+    const conns = new Set();
+    let peer = null, hostConn = null, code = '', hosting = false, ticker = null;
+    let worldSent = '', worldKeyNow = '', worldAge = 0, hostWorld = null;
+    const $ = id => document.getElementById(id);
+    const status = msg => { $('mpStatus').textContent = msg; };
+
+    const nameBox = $('mpName');
+    nameBox.value = storage.get('hoppy_name', '');
+    nameBox.addEventListener('input', () => storage.set('hoppy_name', nameBox.value));
+    const myName = () => nameBox.value.trim().slice(0, 12) || (hosting ? 'Host' : 'Friend');
+
+    function loadLib() {
+      if (window.Peer) return Promise.resolve();
+      return new Promise((ok, fail) => {
+        const tag = document.createElement('script');
+        tag.src = LIB;
+        tag.onload = ok;
+        tag.onerror = () => { tag.remove(); fail(new Error('offline')); };
+        document.head.appendChild(tag);
+      });
+    }
+
+    function hash(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0;
+      return h;
+    }
+    function currentWorld() {
+      if (mode === 'infinite') return { mode, seed: currentInfSeed };
+      if (mode === 'levels') return { mode, idx: currentLevelIdx };
+      return { mode: 'custom', name: currentBuildName, tiles: Object.fromEntries(customTiles), meta: Object.fromEntries(customMeta) };
+    }
+    function keyOf(w) {
+      if (w.mode === 'infinite') return 'i:' + w.seed;
+      if (w.mode === 'levels') return 'l:' + w.idx;
+      return 'b:' + hash(JSON.stringify([w.tiles, w.meta]));
+    }
+
+    function applyWorld(w) {
+      hideHome();
+      document.querySelectorAll('.modal-backdrop').forEach(m => { if (m.id !== 'modalOnline') m.classList.add('hidden'); });
+      if (w.mode === 'infinite') {
+        currentInfSeed = normalizeSeed(String(w.seed));
+        setMode('infinite');
+      } else if (w.mode === 'levels' && LEVELS[w.idx]) {
+        startLevel(w.idx);
+      } else if (w.mode === 'custom') {
+        loadBuildData({ name: String(w.name || 'Friend build'), tiles: w.tiles, meta: w.meta });
+        guestWorld = true;
+        setMode('custom');
+        btnTogglePlayEdit.style.display = 'none';
+      }
+      worldKeyNow = keyOf(currentWorld());
+    }
+
+    function send(conn, msg) { if (conn.open) { try { conn.send(msg); } catch {} } }
+    function broadcast(msg, except) { conns.forEach(c => { if (c !== except) send(c, msg); }); }
+
+    const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
+    const color = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
+
+    function receiveState(id, m) {
+      let f = friends.get(id);
+      const fresh = !f;
+      if (fresh) { f = { x: num(m.x), y: num(m.y) }; friends.set(id, f); }
+      f.tx = num(m.x); f.ty = num(m.y); f.vy = num(m.vy);
+      f.facing = m.facing < 0 ? -1 : 1;
+      f.sx = num(m.sx, 1); f.sy = num(m.sy, 1);
+      f.grounded = !!m.grounded; f.run = num(m.run);
+      f.name = String(m.name || 'Friend').slice(0, 12);
+      f.look = { color: color(m.look?.color, '#38bdf8'), hat: String(m.look?.hat), wings: String(m.look?.wings) };
+      f.slash = m.slash ? { time: num(m.slash.time), down: !!m.slash.down, facing: m.slash.facing < 0 ? -1 : 1, color: color(m.slash.color, '#c084fc') } : null;
+      f.rope = m.rope ? { x: num(m.rope.x), y: num(m.rope.y) } : null;
+      f.world = m.world; f.away = !!m.away; f.seen = performance.now();
+      if (fresh) { showToast(`${f.name} joined!`); listPlayers(); }
+    }
+
+    function removeFriend(id) {
+      const f = friends.get(id);
+      if (!f) return;
+      friends.delete(id);
+      showToast(`${f.name} left`);
+      listPlayers();
+    }
+
+    function listPlayers() {
+      const box = $('mpPlayers');
+      box.textContent = '';
+      for (const name of [`${myName()} (you)`, ...[...friends.values()].map(f => f.name)]) {
+        const row = document.createElement('div');
+        row.textContent = '● ' + name;
+        box.appendChild(row);
+      }
+    }
+
+    // drop players who have silently disappeared (app closed, signal lost)
+    function dropSilent() {
+      const now = performance.now();
+      for (const conn of [...conns]) {
+        const f = friends.get(hosting ? conn.peer : 'host');
+        if (f && now - f.seen > 10000) {
+          conns.delete(conn);
+          conn.close();
+          if (hosting) { removeFriend(conn.peer); broadcast({ t: 'gone', id: conn.peer }); }
+          else leave('Lost connection to the room.');
+        }
+      }
+    }
+    window.addEventListener('pagehide', () => { if (code) leave(); });
+
+    function tick() {
+      dropSilent();
+      worldAge += 50;
+      const editing = isDrawing || boxStartTile;
+      if (worldAge >= 500 && !editing) {
+        worldAge = 0;
+        const w = currentWorld();
+        worldKeyNow = keyOf(w);
+        if (hosting && worldKeyNow !== worldSent) {
+          worldSent = worldKeyNow;
+          broadcast({ t: 'world', w });
+        }
+      }
+      const msg = {
+        t: 'state', name: myName(), world: worldKeyNow, away: onHomeScreen || subMode === 'build',
+        x: player.x, y: player.y, vy: player.vy, facing: player.facing, sx: player.scaleX, sy: player.scaleY,
+        grounded: player.grounded, run: player.runCycle, look: customization,
+        slash: slash.time > 0 ? { time: slash.time, down: slash.down, facing: slash.facing, color: slash.color } : null,
+        rope: grapple.active ? { x: grapple.x, y: grapple.y } : null
+      };
+      broadcast(msg);
+    }
+
+    function showRoom(inRoom) {
+      $('mpLobby').style.display = inRoom ? 'none' : '';
+      $('mpRoom').style.display = inRoom ? '' : 'none';
+      $('mpRoomCode').textContent = code;
+      if (inRoom) listPlayers();
+    }
+
+    function leave(msg) {
+      const wasGuest = !hosting && !!code;
+      clearInterval(ticker);
+      ticker = null;
+      const old = peer;
+      peer = null; hostConn = null; code = ''; hosting = false;
+      conns.clear();
+      friends.clear();
+      hostWorld = null;
+      old?.destroy();
+      if (wasGuest && guestWorld) {
+        loadBuildData(draft || PRESET_BUILDS[0]);
+        if (mode === 'custom') { btnTogglePlayEdit.style.display = 'inline-flex'; respawnPlayer(false, true); }
+      }
+      showRoom(false);
+      status(msg || 'You left the room.');
+    }
+
+    function wire(conn) {
+      conn.on('open', () => {
+        conns.add(conn);
+        if (hosting) {
+          send(conn, { t: 'world', w: currentWorld() });
+        } else {
+          showRoom(true);
+          status('Connected! Press Play.');
+        }
+      });
+      conn.on('data', m => {
+        if (!m || typeof m !== 'object') return;
+        if (m.t === 'state') {
+          // the host passes each guest's position on to the other guests
+          const id = hosting ? conn.peer : String(m.id || 'host');
+          receiveState(id, m);
+          if (hosting) broadcast({ ...m, id }, conn);
+        } else if (m.t === 'world' && !hosting && m.w) {
+          hostWorld = m.w;
+          applyWorld(m.w);
+        } else if (m.t === 'gone' && !hosting) {
+          removeFriend(String(m.id));
+        }
+      });
+      const closed = () => {
+        if (!conns.delete(conn)) return;
+        if (hosting) { removeFriend(conn.peer); broadcast({ t: 'gone', id: conn.peer }); }
+        else leave('The room closed.');
+      };
+      conn.on('close', closed);
+      conn.on('error', closed);
+    }
+
+    async function start(asHost, joinCode) {
+      if (peer) return;
+      status('Connecting...');
+      try { await loadLib(); } catch { status('No internet. Connect and try again.'); return; }
+      if (peer) return;
+      hosting = asHost;
+      const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      code = asHost ? Array.from({ length: 5 }, () => letters[Math.floor(Math.random() * letters.length)]).join('') : joinCode;
+      const mine = asHost ? new window.Peer(PREFIX + code, SERVER) : new window.Peer(SERVER);
+      peer = mine;
+      const timeout = setTimeout(() => {
+        if (peer === mine && !conns.size && !(hosting && mine.open)) leave('Could not connect. Try again, or try other Wi-Fi.');
+      }, 15000);
+      mine.on('open', () => {
+        if (peer !== mine) return;
+        ticker = setInterval(tick, 50);
+        if (hosting) {
+          clearTimeout(timeout);
+          worldSent = '';
+          showRoom(true);
+          status('Room ready. Waiting for friends...');
+        } else {
+          hostConn = mine.connect(PREFIX + code, { reliable: true });
+          wire(hostConn);
+        }
+      });
+      mine.on('connection', conn => {
+        if (!hosting || conns.size >= 5) { conn.on('open', () => conn.close()); return; }
+        wire(conn);
+      });
+      mine.on('error', err => {
+        if (peer !== mine) return;
+        if (err.type === 'peer-unavailable') leave('No room with that code.');
+        else if (!conns.size) leave(`Connection problem (${err.type}).`);
+      });
+      mine.on('disconnected', () => { if (peer === mine && !mine.destroyed) mine.reconnect(); });
+    }
+
+    $('mpCreate').addEventListener('click', () => start(true));
+    $('mpJoin').addEventListener('click', () => {
+      const c = $('mpCode').value.trim().toUpperCase();
+      if (c.length !== 5) { status('Type the 5-letter code.'); return; }
+      start(false, c);
+    });
+    // "Play" brings a friend back to the room creator's map
+    document.querySelector('#mpRoom [data-close]').addEventListener('click', () => {
+      if (!hosting && hostWorld && (onHomeScreen || keyOf(currentWorld()) !== keyOf(hostWorld))) applyWorld(hostWorld);
+      else if (hosting && onHomeScreen) { hideHome(); setMode(mode === 'levels' ? 'infinite' : mode); }
+    });
+    $('mpLeave').addEventListener('click', () => leave());
+    $('mpCopy').addEventListener('click', () => copyTextQuick(code, 'Room code copied!'));
+    for (const id of ['btnFriends', 'homeFriendsBtn']) {
+      $(id).addEventListener('click', () => { AudioFX.init(); openModal('modalOnline'); });
+    }
+
+    return { friends, isGuest: () => !!code && !hosting, world: () => worldKeyNow };
+  })();
+
+  function drawFriends() {
+    for (const f of net.friends.values()) {
+      if (f.away || f.world !== net.world() || performance.now() - f.seen > 4000) continue;
+      // glide toward the latest position so they move smoothly
+      const jump = Math.hypot(f.tx - f.x, f.ty - f.y) > 250;
+      f.x += (f.tx - f.x) * (jump ? 1 : 0.35);
+      f.y += (f.ty - f.y) * (jump ? 1 : 0.35);
+      const cx = f.x + player.w / 2 - cam.x, cy = f.y + player.h / 2 - cam.y;
+      if (f.rope) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(f.rope.x - cam.x, f.rope.y - cam.y); ctx.stroke();
+      }
+      drawCharacter(ctx, cx, cy, f.facing, f.sx, f.sy, f.look, globalTime, f.vy, f.grounded, f.run, 1);
+      if (f.slash) drawSlash(f.slash, f.x + player.w / 2, f.y + player.h / 2);
+      ctx.save();
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+      ctx.strokeText(f.name, cx, cy - 40);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.fillText(f.name, cx, cy - 40);
+      ctx.restore();
+    }
+  }
 
   // --- Init ---
   window.onload = () => {
