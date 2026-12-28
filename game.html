@@ -480,6 +480,10 @@
     text-align: center;
   }
   .home-overlay.hidden { display: none; }
+  .load-screen { position: fixed; inset: 0; z-index: 90; background: #000000; display: none; }
+  .load-screen.show { display: block; }
+  .load-screen.fade { opacity: 0; transition: opacity 0.38s ease; }
+  .load-screen canvas { width: 100%; height: 100%; display: block; }
   .on-home .topbar,
   .on-home .stats-pill,
   .on-home .controls-hint,
@@ -887,7 +891,8 @@
       <button id="btnHome" class="btn icon-only" title="Home Screen">⌂</button>
       <div class="brand"><span class="brand-dot"></span>Hoppy</div>
       <button id="btnModeInfinite" class="btn active" title="Infinite procedural platforms">Infinite</button>
-      <button id="btnModeLevels" class="btn" title="Play levels">Levels</button>
+      <button id="btnModeLevels" class="btn" title="Learn the controls">Tutorial</button>
+      <button id="btnModeRun" class="btn" title="Outrun the lava">Run</button>
       <button id="btnModeCustom" class="btn" title="Build and play custom level">Build &amp; Play</button>
       <button id="btnTogglePlayEdit" class="btn warm" style="display:none;" title="Switch Play / Edit (E)">Edit</button>
     </div>
@@ -1031,6 +1036,12 @@
       <span class="field-label">Wings</span>
       <div class="chip-grid" id="wingChips"></div>
 
+      <span class="field-label">Aura</span>
+      <div class="chip-grid" id="auraChips"></div>
+
+      <span class="field-label">Dash Trail</span>
+      <div class="chip-grid" id="trailChips"></div>
+
       <div class="row-actions" style="justify-content:flex-end; margin-top:16px;">
         <button class="btn primary" data-close="modalCustomize">Done</button>
       </div>
@@ -1075,6 +1086,11 @@
     </div>
   </div>
 
+  <!-- Loading screen: a white sky with the character running -->
+  <div id="loadScreen" class="load-screen">
+    <canvas id="loadCanvas"></canvas>
+  </div>
+
   <!-- Home Screen Overlay -->
   <div id="homeOverlay" class="home-overlay">
     <h1 class="home-title">Hoppy</h1>
@@ -1083,9 +1099,12 @@
       <span class="shard-pill"><span class="shard-gem"></span><span id="homeShardsVal">0</span></span>
     </div>
     <div class="home-actions">
-      <button id="homePlayBtn" class="home-btn-play">Infinite</button>
       <div class="home-row">
-        <button id="homeLevelsBtn" class="home-btn-sec">Levels</button>
+        <button id="homePlayBtn" class="home-btn-play" style="white-space:nowrap; font-size:16px; padding-left:4px; padding-right:4px;">Infinite</button>
+        <button id="homeRunBtn" class="home-btn-play" style="white-space:nowrap; font-size:16px; padding-left:4px; padding-right:4px; background:linear-gradient(135deg,#f97316,#991b1b); color:#fff7ed;">🔥 Lava Run</button>
+      </div>
+      <div class="home-row">
+        <button id="homeLevelsBtn" class="home-btn-sec">Tutorial</button>
         <button id="homeCustomBtn" class="home-btn-sec">Customize</button>
       </div>
       <div class="home-row">
@@ -1204,7 +1223,7 @@
 
       <span class="field-label">Display</span>
       <div class="setting-row">
-        <span>Sky Theme</span>
+        <span>Background</span>
         <select id="setTheme">
           <option value="midnight">Midnight</option>
           <option value="sunset">Sunset</option>
@@ -1214,6 +1233,28 @@
           <option value="solar_eclipse">Solar Eclipse</option>
           <option value="lunar_eclipse">Lunar Eclipse</option>
           <option value="milky_way">Milky Way</option>
+          <option value="aurora">Aurora Night</option>
+          <option value="snow">Snowy Peaks</option>
+          <option value="ocean">Ocean Sunset</option>
+          <option value="city">Neon City</option>
+          <option value="sakura">Sakura Dusk</option>
+          <option value="desert">Desert Noon</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span>Graphics Quality</span>
+        <select id="setQuality">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span>Frame Rate (FPS)</span>
+        <select id="setFps">
+          <option value="30">30</option>
+          <option value="60">60</option>
+          <option value="120">120</option>
         </select>
       </div>
       <label class="setting-row" style="cursor:pointer;">
@@ -1237,12 +1278,25 @@
     <div class="modal">
       <div class="modal-header">
         <div style="display:flex; align-items:center; gap:10px;">
-          <h2>Levels</h2>
+          <h2>Tutorial</h2>
           <span class="shard-pill"><span class="shard-gem"></span><span id="levelsShardsVal">0</span></span>
         </div>
         <button class="btn icon-only" data-close="modalLevels">✕</button>
       </div>
       <div id="levelGrid" class="level-grid"></div>
+    </div>
+  </div>
+
+  <!-- Lava Run Score -->
+  <div id="modalRunOver" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:320px; text-align:center;">
+      <h2 style="margin:4px 0 6px; font-size:22px; color:#fca5a5;">The lava got you!</h2>
+      <div id="runScore" style="font-size:44px; font-weight:900; color:#fde68a;">0m</div>
+      <p id="runDetails" style="margin:4px 0 16px; color:var(--muted); font-size:13.5px;"></p>
+      <div class="row-actions" style="justify-content:center;">
+        <button id="btnRunAgain" class="btn primary">Run Again</button>
+        <button id="btnRunHome" class="btn">Home</button>
+      </div>
     </div>
   </div>
 
@@ -1307,6 +1361,10 @@
       restart: 'KeyR'
     }
   });
+  if (!settings.quality) settings.quality = 'medium';
+  if (!settings.fps) settings.fps = 60;
+  // Low turns off particles and dash trails; Medium and High keep them
+  function fxOn() { return settings.particles && settings.quality !== 'low'; }
   const DEFAULT_KEYBINDS = {
     left: 'KeyA',
     right: 'KeyD',
@@ -1394,6 +1452,12 @@
   });
 
   const THEMES = {
+    void: {
+      stops: ['#030000', '#1a0306', '#450a0a', '#7f1d1d'],
+      moon: '#000000', glow: 'rgba(0,0,0,0)',
+      ridgeBack: 'rgba(0, 0, 0, 0.55)', ridgeFront: 'rgba(0, 0, 0, 0.82)',
+      kind: 'void', stars: 0
+    },
     midnight: {
       stops: ['#0f172a', '#1e293b', '#334155', '#475569'],
       moon: '#fef3c7', glow: 'rgba(253, 230, 138, 0.35)',
@@ -1441,8 +1505,124 @@
       moon: '#e2e8f0', glow: 'rgba(139, 92, 246, 0.35)',
       ridgeBack: 'rgba(9, 13, 30, 0.55)', ridgeFront: 'rgba(15, 23, 42, 0.85)',
       kind: 'milky_way', stars: 1
+    },
+    aurora: {
+      stops: ['#020617', '#0c1f2e', '#0f3b3a', '#134e4a'],
+      moon: '#ecfeff', glow: 'rgba(94, 234, 212, 0.25)',
+      ridgeBack: 'rgba(2, 6, 23, 0.6)', ridgeFront: 'rgba(2, 6, 23, 0.88)',
+      kind: 'aurora', stars: 0.8
+    },
+    snow: {
+      stops: ['#1e293b', '#475569', '#94a3b8', '#e2e8f0'],
+      moon: '#f8fafc', glow: 'rgba(248, 250, 252, 0.35)',
+      ridgeBack: 'rgba(203, 213, 225, 0.6)', ridgeFront: 'rgba(241, 245, 249, 0.9)',
+      kind: 'snow', stars: 0.3
+    },
+    ocean: {
+      stops: ['#7c2d12', '#ea580c', '#fb923c', '#fde68a'],
+      moon: '#fff7ed', glow: 'rgba(251, 146, 60, 0.5)',
+      ridgeBack: 'rgba(0, 0, 0, 0)', ridgeFront: 'rgba(0, 0, 0, 0)',
+      kind: 'ocean', stars: 0
+    },
+    city: {
+      stops: ['#09090b', '#1e1b4b', '#4c1d95', '#be185d'],
+      moon: '#fbcfe8', glow: 'rgba(236, 72, 153, 0.3)',
+      ridgeBack: 'rgba(9, 9, 11, 0.7)', ridgeFront: 'rgba(9, 9, 11, 0.9)',
+      kind: 'city', stars: 0.4
+    },
+    sakura: {
+      stops: ['#4c0519', '#9d174d', '#f9a8d4', '#fce7f3'],
+      moon: '#fff1f2', glow: 'rgba(251, 207, 232, 0.5)',
+      ridgeBack: 'rgba(131, 24, 67, 0.4)', ridgeFront: 'rgba(80, 7, 36, 0.6)',
+      kind: 'sakura', stars: 0
+    },
+    desert: {
+      stops: ['#1e3a5f', '#0ea5e9', '#fde68a', '#fbbf24'],
+      moon: '#fef3c7', glow: 'rgba(254, 243, 199, 0.5)',
+      ridgeBack: 'rgba(180, 83, 9, 0.35)', ridgeFront: 'rgba(146, 64, 14, 0.6)',
+      kind: 'desert', stars: 0
     }
   };
+
+  // Landscape details (aurora, snow, sea, city, petals, cacti) drawn behind the hills
+  function drawThemeDecor(th) {
+    const t = globalTime;
+    const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    const fx = fxOn();
+    if (th.kind === 'aurora') {
+      const bands = ['rgba(45, 212, 191, 0.30)', 'rgba(129, 140, 248, 0.24)', 'rgba(74, 222, 128, 0.22)'];
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = bands[k];
+        ctx.beginPath();
+        ctx.moveTo(0, height * 0.55);
+        for (let x = 0; x <= width + 20; x += 20) {
+          const y = height * (0.14 + k * 0.07) + Math.sin(x * 0.007 + t * 0.8 + k * 1.9) * 34 + Math.sin(x * 0.019 - t * 1.2 + k) * 10;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(width, height * 0.55);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (th.kind === 'snow' || th.kind === 'sakura') {
+      const n = fx ? 70 : 24;
+      ctx.fillStyle = th.kind === 'snow' ? '#ffffff' : '#fbcfe8';
+      for (let i = 0; i < n; i++) {
+        const sp = 0.5 + hash(i) * 0.8;
+        const x = ((hash(i + 40) * width + Math.sin(t * 0.7 + i) * 18 - t * 18 * sp) % width + width) % width;
+        const y = ((hash(i + 90) * height + t * 40 * sp) % height + height) % height;
+        const r = 1.4 + hash(i + 7) * 2.2;
+        ctx.globalAlpha = 0.5 + hash(i + 3) * 0.45;
+        ctx.beginPath();
+        if (th.kind === 'snow') ctx.arc(x, y, r, 0, Math.PI * 2);
+        else ctx.ellipse(x, y, r * 1.6, r, t + i, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (th.kind === 'ocean') {
+      const sea = ctx.createLinearGradient(0, height * 0.78, 0, height);
+      sea.addColorStop(0, '#0c4a6e');
+      sea.addColorStop(1, '#082f49');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, height * 0.78, width, height * 0.22);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+      for (let i = 0; i < 12; i++) {
+        const w = 120 - i * 7;
+        const x = width * 0.78 - (cam.x * 0.015 % width) + Math.sin(t * 1.5 + i) * 10 - w / 2;
+        ctx.fillRect(x, height * 0.8 + i * 9, w, 2.5);
+      }
+    } else if (th.kind === 'city') {
+      const off = cam.x * 0.2;
+      for (let i = -1; i < width / 44 + 2; i++) {
+        const idx = i + Math.floor(off / 44);
+        const x = i * 44 - (off % 44);
+        const top = height * 0.8 - (70 + hash(idx) * 150);
+        ctx.fillStyle = 'rgba(9, 9, 11, 0.9)';
+        ctx.fillRect(x, top, 40, height);
+        for (let wy = top + 10; wy < height * 0.8 - 8; wy += 14) {
+          for (let wx = 0; wx < 2; wx++) {
+            if (hash(idx * 31 + wy * 0.7 + wx) > 0.55) {
+              ctx.fillStyle = hash(wy + idx) > 0.5 ? 'rgba(253, 230, 138, 0.8)' : 'rgba(244, 114, 182, 0.8)';
+              ctx.fillRect(x + 8 + wx * 14, wy, 6, 7);
+            }
+          }
+        }
+      }
+    } else if (th.kind === 'desert') {
+      const off = cam.x * 0.3;
+      for (let i = -1; i < width / 260 + 2; i++) {
+        const idx = i + Math.floor(off / 260);
+        const x = i * 260 - (off % 260);
+        const h = 50 + hash(idx) * 40;
+        const base = height * 0.9;
+        ctx.fillStyle = '#14532d';
+        ctx.fillRect(x, base - h, 10, h);
+        ctx.fillRect(x - 8, base - h * 0.6, 8, 6);
+        ctx.fillRect(x - 8, base - h * 0.6 - 14, 6, 14);
+        ctx.fillRect(x + 10, base - h * 0.45, 8, 6);
+        ctx.fillRect(x + 16, base - h * 0.45 - 12, 6, 12);
+      }
+    }
+  }
 
   // --- Web Audio: layered SFX + original adventure soundtrack ---
   const midiHz = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -1459,6 +1639,13 @@
     [81, 0, 84, 0, 88, 0, 86, 84], [84, 0, 0, 81, 0, 0, 77, 0], [77, 81, 0, 86, 0, 84, 81, 0], [80, 0, 0, 83, 0, 80, 76, 0]
   ];
 
+  // Home screen song: a slow, bright music-box loop (separate from the game song)
+  const HOME_CHORDS = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60], [57, 60, 64], [53, 57, 60], [55, 59, 62], [60, 64, 67]];
+  const HOME_MELODY = [
+    [72, 0, 76, 79, 0, 76, 72, 0], [71, 0, 74, 0, 76, 0, 74, 0], [72, 0, 76, 0, 79, 0, 81, 0], [79, 0, 76, 0, 72, 0, 0, 0],
+    [69, 0, 72, 76, 0, 72, 69, 0], [67, 0, 71, 0, 74, 0, 71, 0], [72, 0, 74, 0, 76, 0, 79, 0], [76, 0, 74, 0, 72, 0, 0, 0]
+  ];
+
   const AudioFX = {
     ctx: null,
     muted: !!settings.muted,
@@ -1467,6 +1654,7 @@
     musicOn: settings.musicOn !== false,
     musicTimer: null,
     musicStep: 0,
+    track: null,
     nextNoteTime: 0,
     init() {
       if (!this.ctx) {
@@ -1542,7 +1730,7 @@
       src.start(t); src.stop(t + o.dur + 0.03);
     },
     startMusic() {
-      if (this.musicTimer || !this.ctx || this.muted || !this.musicOn) return;
+      if (this.musicTimer || !this.ctx || this.muted || !this.musicOn || !this.track) return;
       this.musicBus.gain.value = this.musicVolume;
       this.musicEcho.gain.value = this.musicVolume;
       this.nextNoteTime = this.ctx.currentTime + 0.08;
@@ -1552,7 +1740,7 @@
       if (this.muted || !this.musicOn || !this.ctx || this.ctx.state !== 'running') return;
       this.musicBus.gain.value = this.musicVolume;
       this.musicEcho.gain.value = this.musicVolume;
-      const stepLen = 60 / 116 / 4;
+      const stepLen = 60 / (this.track === 'home' ? 92 : 116) / 4;
       if (this.nextNoteTime < this.ctx.currentTime) this.nextNoteTime = this.ctx.currentTime + 0.05;
       while (this.nextNoteTime < this.ctx.currentTime + 0.15) {
         this.musicNote(this.musicStep++, this.nextNoteTime, stepLen);
@@ -1560,6 +1748,7 @@
       }
     },
     musicNote(n, at, stepLen) {
+      if (this.track === 'home') return this.homeNote(n, at, stepLen);
       const bus = this.musicBus;
       const step = n % 16;
       const bar = Math.floor(n / 16) % 32; // intro, theme, variation, calm part
@@ -1603,6 +1792,33 @@
       if (step % 2 === 0 || bar >= 16) {
         this.voice({ at, bus, noise: true, dur: step === 14 ? 0.14 : 0.035, peak: step % 4 === 2 ? 0.05 : 0.025, filter: 'highpass', cutoff: 7500 });
       }
+    },
+    // Switch between the home song and the game song ('home', 'game', or null for silence)
+    setTrack(t) {
+      if (this.track === t) return;
+      this.track = t;
+      this.musicStep = 0;
+      if (!t) { this.stopMusic(); return; }
+      if (this.ctx && !this.muted && this.musicOn) this.startMusic();
+    },
+    homeNote(n, at, stepLen) {
+      const bus = this.musicBus;
+      const step = n % 16;
+      const bar = Math.floor(n / 16) % 8;
+      const chord = HOME_CHORDS[bar];
+      if (step === 0) {
+        for (const note of chord) this.voice({ at, bus, type: 'triangle', f: midiHz(note - 12), dur: stepLen * 15.5, attack: 0.3, peak: 0.035, cutoff: 1500 });
+      }
+      if (step % 4 === 0) this.voice({ at, bus, type: 'sine', f: midiHz(chord[0] - 24), dur: stepLen * 3, peak: 0.13 });
+      if (step % 2 === 0) {
+        const arp = chord[[0, 1, 2, 1][(step / 2) % 4]] + 12;
+        this.voice({ at, bus, type: 'sine', f: midiHz(arp), dur: stepLen * 1.6, peak: 0.055, echo: 0.4 });
+      }
+      if (step % 2 === 0) {
+        const note = HOME_MELODY[bar][step / 2];
+        if (note) this.voice({ at, bus, type: 'triangle', f: midiHz(note), dur: stepLen * 2.8, attack: 0.01, peak: 0.07, cutoff: 3000, echo: 0.5 });
+      }
+      if (step % 4 === 2) this.voice({ at, bus, noise: true, dur: 0.03, peak: 0.02, filter: 'highpass', cutoff: 8000 });
     },
     stopMusic() {
       if (this.musicTimer) {
@@ -1739,7 +1955,17 @@
     { id: 'frog', label: 'Frog', cost: 10 },
     { id: 'mushroom', label: 'Mushroom', cost: 12 },
     { id: 'propeller', label: 'Propeller', cost: 16 },
-    { id: 'antlers', label: 'Antlers', cost: 20 }
+    { id: 'antlers', label: 'Antlers', cost: 20 },
+    { id: 'witch', label: 'Witch', cost: 22 },
+    { id: 'santa', label: 'Santa', cost: 24 },
+    { id: 'bunny', label: 'Bunny', cost: 24 },
+    { id: 'tiara', label: 'Tiara', cost: 28 },
+    { id: 'beret', label: 'Beret', cost: 18 },
+    { id: 'sombrero', label: 'Sombrero', cost: 26 },
+    { id: 'alien', label: 'Alien', cost: 32 },
+    { id: 'pumpkin', label: 'Pumpkin', cost: 30 },
+    { id: 'pilot', label: 'Pilot', cost: 20 },
+    { id: 'bandana', label: 'Bandana', cost: 16 }
   ];
   const WING_OPTIONS = [
     { id: 'none', label: 'None', cost: 0 },
@@ -1763,7 +1989,15 @@
     { id: 'cloak', label: 'Cloak', cost: 0 },
     { id: 'scarf', label: 'Scarf', cost: 6 },
     { id: 'bee', label: 'Bee', cost: 10 },
-    { id: 'demon', label: 'Demon', cost: 18 }
+    { id: 'demon', label: 'Demon', cost: 18 },
+    { id: 'feathers', label: 'Feathers', cost: 20 },
+    { id: 'moth', label: 'Moth', cost: 18 },
+    { id: 'ghost', label: 'Ghost', cost: 26 },
+    { id: 'crystalwings', label: 'Ice Shards', cost: 30 },
+    { id: 'electric', label: 'Electric', cost: 34 },
+    { id: 'petal', label: 'Petal Swirl', cost: 22 },
+    { id: 'peacock', label: 'Peacock', cost: 36 },
+    { id: 'heartwings', label: 'Hearts', cost: 16 }
   ];
 
   // Red Shards currency & unlocked shop items
@@ -1787,8 +2021,52 @@
   const customization = storage.get('skyhop_custom', {
     color: '#f8fafc',
     hat: 'cowboy',
-    wings: 'angel'
+    wings: 'angel',
+    aura: 'none',
+    trail: 'auto'
   });
+  if (!customization.aura) customization.aura = 'none';
+  if (!customization.trail) customization.trail = 'auto';
+  // Shared palette for the aura and the dash trail (aura cost, trail cost)
+  const PALETTE = [
+    { id: 'gold', label: 'Gold', rgb: '253, 224, 71', aura: 45, trail: 30 },
+    { id: 'ice', label: 'Ice', rgb: '125, 211, 252', aura: 45, trail: 30 },
+    { id: 'white', label: 'Pearl', rgb: '255, 255, 255', aura: 40, trail: 30 },
+    { id: 'ember', label: 'Ember', rgb: '251, 146, 60', aura: 50, trail: 35 },
+    { id: 'crimson', label: 'Crimson', rgb: '239, 68, 68', aura: 65, trail: 40 },
+    { id: 'hotpink', label: 'Hot Pink', rgb: '236, 72, 153', aura: 75, trail: 50 },
+    { id: 'rose', label: 'Rose', rgb: '244, 114, 182', aura: 60, trail: 40 },
+    { id: 'lime', label: 'Lime', rgb: '163, 230, 53', aura: 55, trail: 40 },
+    { id: 'mint', label: 'Mint', rgb: '110, 231, 183', aura: 50, trail: 35 },
+    { id: 'teal', label: 'Teal', rgb: '45, 212, 191', aura: 55, trail: 40 },
+    { id: 'indigo', label: 'Indigo', rgb: '129, 140, 248', aura: 70, trail: 45 },
+    { id: 'void', label: 'Void', rgb: '168, 85, 247', aura: 90, trail: 50 },
+    { id: 'coral', label: 'Coral', rgb: '251, 113, 133', aura: 55, trail: 40 },
+    { id: 'amber', label: 'Amber', rgb: '245, 158, 11', aura: 50, trail: 35 },
+    { id: 'emerald', label: 'Emerald', rgb: '16, 185, 129', aura: 55, trail: 40 },
+    { id: 'royal', label: 'Royal', rgb: '37, 99, 235', aura: 65, trail: 45 },
+    { id: 'magenta', label: 'Magenta', rgb: '217, 70, 239', aura: 70, trail: 45 },
+    { id: 'silver', label: 'Silver', rgb: '203, 213, 225', aura: 40, trail: 30 },
+    { id: 'rainbow', label: 'Rainbow', rgb: 'rainbow', aura: 120, trail: 90 }
+  ];
+  // "r, g, b" for a palette id, or null
+  function rgbFor(id) {
+    if (!id || id === 'none' || id === 'auto') return null;
+    if (id === 'rainbow') {
+      const h = globalTime * 1.3;
+      return `${Math.round(128 + 127 * Math.sin(h))}, ${Math.round(128 + 127 * Math.sin(h + 2.1))}, ${Math.round(128 + 127 * Math.sin(h + 4.2))}`;
+    }
+    const p = PALETTE.find(o => o.id === id);
+    return p ? p.rgb : null;
+  }
+  const AURA_OPTIONS = [{ id: 'none', label: 'None', cost: 0 }].concat(PALETTE.map(p => ({ id: p.id, label: p.label, cost: p.aura })));
+  const TRAIL_OPTIONS = [{ id: 'auto', label: 'Same as Aura', cost: 0 }].concat(PALETTE.map(p => ({ id: p.id, label: p.label, cost: p.trail })));
+  function auraRGB() { return rgbFor(customization.aura); }
+  // Dash trail follows the aura unless a trail color is picked
+  function trailRGB() {
+    if (!customization.trail || customization.trail === 'auto') return auraRGB();
+    return rgbFor(customization.trail);
+  }
 
   // --- Tile & Physics Constants ---
   const TILE = 40;
@@ -1816,74 +2094,105 @@
     grappleRange: 300
   };
 
-  // --- Campaign Levels Mode ---
+  // --- Tutorial Levels ---
+  const row = (a, b, y, type = 'block') => Object.fromEntries(Array.from({ length: b - a + 1 }, (_, i) => [`${a + i},${y}`, type]));
+  const col = (x, a, b, type = 'wall') => Object.fromEntries(Array.from({ length: b - a + 1 }, (_, i) => [`${x},${a + i}`, type]));
+  const sign = (x, y, touch, pc) => ({ x, y, touch, pc: pc || (() => touch) });
+
   const LEVELS = [
     {
-      name: 'Level 1 · First Steps',
-      goalBonus: 8,
-      tiles: {
-        '0,10':'block','1,10':'block','2,10':'block','3,10':'block','4,10':'block',
-        '6,9':'block','7,9':'block','8,9':'block',
-        '10,9':'crumble','11,9':'crumble','12,9':'crumble',
-        '14,8':'block','15,8':'block','16,8':'block','17,8':'block',
-        '19,6':'jump_orb','22,7':'block','23,7':'block','24,7':'block','25,7':'block',
-        '1,9':'spawn','15,7':'checkpoint','24,6':'goal'
-      }
+      name: 'Lesson 1 · Run & Jump', goalBonus: 6,
+      tiles: { ...row(0, 9, 10), ...row(12, 19, 10), ...row(20, 25, 9), ...row(29, 37, 9),
+        '1,9': 'spawn', '15,9': 'checkpoint', '35,8': 'goal' },
+      signs: [
+        sign(3, 6.5, 'Slide the joystick to move', k => `Press ${k('left')} / ${k('right')} to move`),
+        sign(10.5, 6, 'Tap ↑ to jump\nHold it to jump higher', k => `Press ${k('jump')} to jump\nHold it to jump higher`),
+        sign(16, 6, 'Flags are checkpoints'),
+        sign(33, 5.5, 'Reach the gold flag!')
+      ]
     },
     {
-      name: 'Level 2 · Twin Walls',
-      goalBonus: 12,
-      tiles: {
-        '0,12':'block','1,12':'block','2,12':'block','3,12':'block','4,12':'block',
-        '4,11':'wall','4,10':'wall','4,9':'wall','4,8':'wall','4,7':'wall','4,6':'wall','4,5':'wall',
-        '1,9':'wall','1,8':'wall','1,7':'wall','1,6':'wall','1,5':'wall','1,4':'wall',
-        '5,5':'block','6,5':'block','7,5':'block','8,5':'block',
-        '11,4':'orb','14,5':'block','15,5':'block','16,5':'block',
-        '18,5':'crumble','19,5':'crumble',
-        '21,5':'block','22,5':'block','23,5':'block','24,5':'block',
-        '1,11':'spawn','7,4':'checkpoint','23,4':'goal'
-      }
+      name: 'Lesson 2 · Wall Jumps', goalBonus: 8,
+      tiles: { ...row(0, 9, 12), ...col(10, 8, 12), ...row(11, 18, 8), ...col(19, 4, 8), ...row(20, 28, 4),
+        '1,11': 'spawn', '14,7': 'checkpoint', '26,3': 'goal' },
+      signs: [
+        sign(5, 8, 'Jump at the wall, then\ntap ↑ again and again', k => `Jump at the wall, then\npress ${k('jump')} again and again`),
+        sign(15, 4.5, 'Climb the next wall too!')
+      ]
     },
     {
-      name: 'Level 3 · Swing Canyon',
-      goalBonus: 16,
-      tiles: {
-        '0,10':'block','1,10':'block','2,10':'block','3,10':'block',
-        '6,5':'anchor','11,4':'anchor',
-        '14,9':'block','15,9':'block','16,9':'block','17,9':'block',
-        '20,5':'anchor','24,7':'jump_orb',
-        '27,8':'block','28,8':'block','29,8':'block','30,8':'block',
-        '1,9':'spawn','15,8':'checkpoint','29,7':'goal'
-      }
+      name: 'Lesson 3 · Dash', goalBonus: 10,
+      tiles: { ...row(0, 8, 10), ...row(16, 24, 10), '29,8': 'orb', ...row(35, 43, 10),
+        '1,9': 'spawn', '19,9': 'checkpoint', '41,9': 'goal' },
+      signs: [
+        sign(6, 6, 'Jump, then tap »\nto dash across', k => `Jump, then press ${k('dash')}\nto dash across`),
+        sign(25, 5, 'Blue crystals give\nyour dash back. Dash again!')
+      ]
     },
     {
-      name: 'Level 4 · Frost & Springs',
-      goalBonus: 20,
-      tiles: {
-        '0,10':'block','1,10':'block','2,10':'block','3,10':'block',
-        '5,10':'ice','6,10':'ice','7,10':'ice','8,10':'ice','9,10':'bounce',
-        '13,6':'block','14,6':'block','15,6':'block','16,6':'block',
-        '18,6':'crumble','19,6':'crumble','20,6':'spike','21,6':'block','22,6':'block',
-        '24,6':'bounce','27,3':'block','28,3':'block','29,3':'block','30,3':'block',
-        '1,9':'spawn','14,5':'checkpoint','29,2':'goal'
-      }
+      name: 'Lesson 4 · Swing', goalBonus: 12,
+      tiles: { ...row(0, 5, 10), '9,5': 'anchor', '16,5': 'anchor', ...row(22, 30, 9),
+        '1,9': 'spawn', '28,8': 'goal' },
+      signs: [
+        sign(3, 6, 'Jump, then HOLD the hook\nnear a red orb', k => `Jump, then HOLD ${k('hook')}\nnear a red orb`),
+        sign(12.5, 2.5, 'Let go to fly, then\nhook the next one')
+      ]
     },
     {
-      name: 'Level 5 · Sky Gauntlet',
-      goalBonus: 28,
-      tiles: {
-        '0,11':'block','1,11':'block','2,11':'block','3,11':'block',
-        '6,6':'anchor','10,9':'crumble','11,9':'crumble',
-        '14,8':'orb','17,7':'jump_orb',
-        '20,9':'block','21,9':'block','22,9':'block',
-        '22,8':'wall','22,7':'wall','22,6':'wall','22,5':'wall',
-        '19,6':'wall','19,5':'wall','19,4':'wall',
-        '23,4':'block','24,4':'block','25,4':'block',
-        '28,2':'anchor','32,5':'ice','33,5':'ice','34,5':'ice','35,5':'block',
-        '1,10':'spawn','21,8':'checkpoint','34,4':'goal'
-      }
+      name: 'Lesson 5 · Slash & Pogo', goalBonus: 14,
+      tiles: { ...row(0, 10, 10), '8,9': 'blob', ...row(11, 27, 12), ...row(11, 27, 11, 'spike'), ...row(28, 36, 10),
+        '1,9': 'spawn', '10,9': 'checkpoint', '34,9': 'goal' },
+      signs: [
+        sign(5, 6.5, 'Tap the sword to slash\nSlash the blob!', k => `Press ${k('slash')} to slash\nSlash the blob!`),
+        sign(19, 5.5, 'Over spikes: hold joystick DOWN\nand slash to bounce (pogo)', k => `Over spikes: hold S\nand press ${k('slash')} to bounce (pogo)`)
+      ]
+    },
+    {
+      name: 'Lesson 6 · Orbs & Springs', goalBonus: 16,
+      tiles: { ...row(0, 7, 10), '10,8': 'jump_orb', ...row(13, 17, 9), '18,9': 'bounce', '18,10': 'block',
+        ...row(21, 26, 6, 'ice'), ...row(29, 32, 6, 'crumble'), ...row(35, 41, 6),
+        '1,9': 'spawn', '15,8': 'checkpoint', '39,5': 'goal' },
+      signs: [
+        sign(8, 5, 'Purple orbs give one\nextra jump in the air'),
+        sign(17, 4.5, 'Green pads bounce you high'),
+        sign(27, 2.5, 'Ice is slippery\nBrown blocks break!')
+      ]
+    },
+    {
+      name: 'Lesson 7 · Saws', goalBonus: 20,
+      tiles: { ...row(0, 34, 10), '11,7': 'saw_v', '22,7': 'saw_v',
+        '1,9': 'spawn', '16,9': 'checkpoint', '32,9': 'goal' },
+      meta: { '11,7': { g: 3 }, '22,7': { g: 3, d: -1, v: 1 } },
+      signs: [
+        sign(5, 6, 'Saws hurt!\nWait, then run or dash under'),
+        sign(28, 6, 'You are ready!\nTry Lava Run next')
+      ]
     }
   ];
+
+  // Lesson text floating in the world
+  function drawSigns() {
+    if (mode !== 'levels') return;
+    const k = action => formatKeyCode(settings.keybinds[action]);
+    ctx.save();
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const sg of LEVELS[currentLevelIdx].signs) {
+      const x = sg.x * TILE - cam.x, y = Math.max(148, sg.y * TILE - cam.y); // stay below the top bar
+      if (x < -200 || x > width + 200) continue;
+      const lines = (isPC ? sg.pc(k) : sg.touch).split('\n');
+      const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 24;
+      const h = lines.length * 18 + 12;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef9c3';
+      lines.forEach((l, i) => ctx.fillText(l, x, y - h / 2 + 15 + i * 18));
+    }
+    ctx.restore();
+  }
   let currentLevelIdx = 0;
   let unlockedLevel = storage.get('hoppy_unlocked_lvl', 0);
   const clearedLevels = new Set(storage.get('hoppy_cleared_lvls', []));
@@ -2038,7 +2347,7 @@
   const customTiles = new Map();
   const customMeta = new Map(); // key -> { r: rotation, d: direction, s: size, g: range, v: speed }
   const NO_META = {};
-  function getMeta(k) { return (mode !== 'infinite' && customMeta.get(k)) || NO_META; }
+  function getMeta(k) { return (mode !== 'infinite' && mode !== 'run' && customMeta.get(k)) || NO_META; }
   let currentBuildName = 'My Custom Build';
 
   // Active orbs respawn timers: Map<"gx,gy", secondsLeft>
@@ -2095,13 +2404,13 @@
   let trailTimer = 0;
 
   function spawnRing(x, y, color, from = 6, to = 40, life = 0.28, width = 3, squash = 1) {
-    if (!settings.particles) return;
+    if (!fxOn()) return;
     rings.push({ x, y, color, from, to, life, maxLife: life, width, squash });
   }
 
   // Speed lines / sparks that fly in one direction and stretch with speed
   function spawnStreaks(x, y, dirX, dirY, color, count, speed = 260, spread = 0.5) {
-    if (!settings.particles) return;
+    if (!fxOn()) return;
     const base = Math.atan2(dirY, dirX);
     for (let i = 0; i < count; i++) {
       const a = base + (Math.random() - 0.5) * spread * 2;
@@ -2118,7 +2427,7 @@
   // Solid-color ghost of the character (current hat and wings included)
   // Four-point glints, falling feathers and light rays
   function spawnSparkles(x, y, color, count, speed = 120) {
-    if (!settings.particles) return;
+    if (!fxOn()) return;
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2, sp = speed * (0.3 + Math.random());
       const life = 0.3 + Math.random() * 0.35;
@@ -2126,7 +2435,7 @@
     }
   }
   function spawnFeathers(x, y, color, count) {
-    if (!settings.particles) return;
+    if (!fxOn()) return;
     for (let i = 0; i < count; i++) {
       const side = i % 2 ? 1 : -1;
       const life = 0.6 + Math.random() * 0.4;
@@ -2165,7 +2474,7 @@
     g.addColorStop(1, `rgba(${rgb}, 0)`);
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(0, 0, radius * pulse, 0, Math.PI * 2); ctx.fill();
-    if (settings.particles) {
+    if (fxOn()) {
       ctx.rotate(globalTime * 0.8 + seed);
       ctx.fillStyle = `rgba(${rgb}, 0.22)`;
       for (let i = 0; i < 6; i++) {
@@ -2190,7 +2499,7 @@
   }
 
   function addAfterimage(color, life = 0.26) {
-    if (!settings.trail) return;
+    if (!fxOn() || !settings.trail) return;
     const img = document.createElement('canvas');
     img.width = img.height = 120 * dpr;
     const g = img.getContext('2d');
@@ -2200,7 +2509,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-in';
-    g.fillStyle = color;
+    g.fillStyle = trailRGB() ? `rgb(${trailRGB()})` : color;
     g.fillRect(0, 0, img.width, img.height);
     afterimages.push({ x: player.x + player.w / 2, y: player.y + player.h / 2, img, life, maxLife: life });
   }
@@ -2496,6 +2805,22 @@
     }
   }
 
+  // Body pose for the swing: lean in, arm follows the glow sword tip, sword held in hand
+  function slashPose(sl) {
+    if (sl.time <= 0) return null;
+    const p = 1 - sl.time / SLASH.duration;
+    const sweep = Math.min(1, p / 0.3);
+    const tail = Math.max(0, (p - 0.3) / 0.7);
+    const alpha = 1 - tail;
+    if (sl.down) return { ang: 1.25, lean: 0.12 * alpha, alpha, color: sl.color };
+    return {
+      ang: -1.45 + sweep * 2.9,
+      lean: 0.34 * Math.sin(sweep * Math.PI / 2) * (1 - tail * 0.7),
+      alpha,
+      color: sl.color
+    };
+  }
+
   // Smear-frame swing: one thick crescent that thins out, then the glow stick
   function drawSlash(slash = localSlash, px = player.x + player.w / 2, py = player.y + player.h / 2) {
     if (slash.time <= 0) return;
@@ -2562,7 +2887,7 @@
 
   function tileKey(gx, gy) { return `${gx},${gy}`; }
   function parseKey(k) { const [x, y] = k.split(',').map(Number); return [x, y]; }
-  function activeMap() { return mode === 'infinite' ? infTiles : customTiles; }
+  function activeMap() { return (mode === 'infinite' || mode === 'run') ? infTiles : customTiles; }
 
   function isSolid(gx, gy) {
     const k = tileKey(gx, gy);
@@ -2576,7 +2901,7 @@
   }
 
   function spawnParticles(x, y, color, count, speed = 160, size = 4) {
-    if (!settings.particles) return;
+    if (!fxOn()) return;
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = (0.3 + Math.random() * 0.85) * speed;
@@ -2593,7 +2918,7 @@
   }
 
   function spawnDust(x, y, vx, vy, color = 'rgba(226,232,240,0.7)') {
-    if (!settings.particles) return;
+    if (!fxOn()) return;
     particles.push({
       x, y, vx, vy,
       life: 0.22 + Math.random() * 0.18,
@@ -2605,7 +2930,8 @@
 
   // --- Resize ---
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const QUALITY_DPR = { low: 1, medium: 1.5, high: 2 };
+    dpr = Math.min(window.devicePixelRatio || 1, QUALITY_DPR[settings.quality] || 1.5);
     width = canvas.parentElement.clientWidth;
     height = canvas.parentElement.clientHeight;
     canvas.width = Math.floor(width * dpr);
@@ -2651,6 +2977,7 @@
       statBtn.textContent = currentInfSeed;
       statBtn.style.display = mode === 'infinite' ? 'inline-flex' : 'none';
     }
+    document.getElementById('btnModeRun').classList.toggle('active', mode === 'run');
     if (seedInp) seedInp.value = currentInfSeed;
   }
 
@@ -2810,6 +3137,215 @@
     return draft || PRESET_BUILDS[0];
   }
 
+  // --- Lava Run: endless chase ---
+  const run = { seed: 1, rand: Math.random, genX: 0, y: 10, lava: 0, hold: 0, dist: 0, falls: 0, platforms: [], stood: null, over: false };
+  let bestRun = storage.get('hoppy_best_run', 0);
+
+  function addPlatform(x0, len, y) {
+    for (let x = x0; x < x0 + len; x++) infTiles.set(tileKey(x, y), 'block');
+    run.platforms.push({ x0, x1: x0 + len - 1, y });
+  }
+
+  function generateRunUntil(target) {
+    const r = run.rand;
+    const int = (a, b) => a + Math.floor(r() * (b - a + 1));
+    while (run.genX < target) {
+      const kind = r();
+      const prev = run.y;
+      let y = Math.max(7, Math.min(12, prev + int(-2, 2)));
+      let gap = int(2, 4);
+      let len = int(5, 9);
+      const x = run.genX;
+      if (kind < 0.12) {            // swing gap
+        gap = 7; y = prev;
+        infTiles.set(tileKey(x + 3, prev - 5), 'anchor');
+      } else if (kind < 0.24) {     // dash crystal gap
+        gap = 8; y = prev;
+        infTiles.set(tileKey(x + 4, prev - 2), 'orb');
+      } else if (kind < 0.34) {     // jump orb up to a high ledge
+        gap = 5; y = Math.max(7, prev - 3);
+        infTiles.set(tileKey(x + 2, prev - 3), 'jump_orb');
+      } else if (kind < 0.42) {     // crumbling bridge
+        const bridge = int(4, 6);
+        for (let i = 0; i < bridge; i++) infTiles.set(tileKey(x + 1 + i, prev), 'crumble');
+        gap = bridge + 2; y = prev;
+      }
+      const start = x + gap;
+      addPlatform(start, len, y);
+      if (kind >= 0.42 && x > 30) { // obstacles on normal platforms
+        const extra = r();
+        if (len >= 7 && extra < 0.28) infTiles.set(tileKey(start + 4, y - 1), 'spike');
+        else if (len >= 7 && extra < 0.4) infTiles.set(tileKey(start + 4, y - 1), 'blob');
+        else if (len >= 6 && extra < 0.52) {
+          // low wall to hop over
+          infTiles.set(tileKey(start + 3, y - 1), 'wall');
+          infTiles.set(tileKey(start + 3, y - 2), 'wall');
+        }
+      }
+      run.genX = start + len;
+      run.y = y;
+    }
+    // forget what the lava already swallowed
+    const behind = Math.floor(run.lava / TILE) - 6;
+    for (const key of infTiles.keys()) {
+      if (parseKey(key)[0] < behind) { infTiles.delete(key); mobs.delete(key); }
+    }
+    run.platforms = run.platforms.filter(pl => pl.x1 >= behind);
+  }
+
+  function placeOnPlatform(pl, gx) {
+    player.x = gx * TILE + (TILE - player.w) / 2;
+    player.y = pl.y * TILE - player.h - 1;
+    player.vx = player.vy = 0;
+    player.grounded = true;
+    player.canDash = true;
+    player.bonusJumps = 0;
+    player.dashTimer = player.dashCooldown = player.wallJumpLock = 0;
+    player.airGlow = 0;
+    grapple.active = false;
+    crumbleTimers.clear();
+    crumbleBroken.clear();
+    orbRespawns.clear();
+    jumpOrbRespawns.clear();
+    cam.x = player.x + player.w / 2 - width * 0.5;
+    cam.y = player.y + player.h / 2 - height * 0.54;
+  }
+
+  // Fell or got hurt: back onto a platform the lava has not swallowed
+  function runRespawn() {
+    const safe = Math.ceil(run.lava / TILE) + 4;
+    let pl = run.stood && run.stood.x1 >= safe ? run.stood : run.platforms.find(q => q.x1 >= safe);
+    if (!pl) { pl = { x0: safe, x1: safe + 6, y: 10 }; addPlatform(safe, 7, 10); }
+    let gx = Math.max(pl.x0, safe);
+    while (gx < pl.x1 && infTiles.has(tileKey(gx, pl.y - 1))) gx++;
+    AudioFX.play('die');
+    hurtTimer = HURT_TIME;
+    run.falls++;
+    run.hold = 1;
+    placeOnPlatform(pl, gx);
+  }
+
+  function startRun(seed) {
+    mode = 'run';
+    subMode = 'play';
+    run.seed = seed || 1 + Math.floor(Math.random() * 99999);
+    run.rand = makeSeededRand('RUN-' + run.seed);
+    infTiles.clear();
+    mobs.clear();
+    particles.length = rings.length = afterimages.length = 0;
+    run.platforms = [];
+    run.lava = -7 * TILE;
+    run.hold = 1.5;
+    run.dist = run.falls = 0;
+    run.over = false;
+    run.genX = 14;
+    run.y = 10;
+    addPlatform(-3, 17, 10);
+    generateRunUntil(60);
+    run.stood = run.platforms[0];
+    player.spawnX = 1.5 * TILE;
+    player.spawnY = 10 * TILE - player.h - 1;
+    player.activeCheckpointKey = null;
+    player.checkpointX = player.checkpointY = null;
+    levelCleared = false;
+    runTimer = 0;
+    hurtTimer = 0;
+    placeOnPlatform(run.platforms[0], 1);
+    btnTogglePlayEdit.style.display = 'none';
+    btnModeInfinite.classList.remove('active');
+    btnModeLevels.classList.remove('active');
+    btnModeCustom.classList.remove('active');
+    paletteBar.classList.add('hidden');
+    editBar.classList.add('hidden');
+    touchControls.classList.add('show-touch');
+    controlsHint.style.display = '';
+    canvas.classList.add('playing');
+    updateSeedUI();
+    hideHome();
+    closeModal('modalRunOver');
+    showToast('RUN! The lava is coming!');
+  }
+
+  function updateRun(dt) {
+    if (run.hold > 0) run.hold -= dt;
+    else run.lava += Math.min(300, 180 + run.dist * 0.5) * dt;
+    // it never falls too far behind
+    run.lava = Math.max(run.lava, player.x - 17 * TILE);
+
+    run.dist = Math.max(run.dist, Math.floor((player.x - player.spawnX) / TILE));
+    if (player.grounded) {
+      const gx = Math.floor((player.x + player.w / 2) / TILE);
+      const gy = Math.floor((player.y + player.h + 2) / TILE);
+      const pl = run.platforms.find(q => q.y === gy && gx >= q.x0 && gx <= q.x1);
+      if (pl) run.stood = pl;
+    }
+    generateRunUntil(Math.floor(player.x / TILE) + 45);
+    statPrimaryLabel.textContent = 'Dist'; statPrimaryVal.textContent = `${run.dist}m`;
+    statSecondaryLabel.textContent = 'Best'; statSecondaryVal.textContent = `${Math.max(bestRun, run.dist)}m`;
+
+    if (player.x + 6 < run.lava) endRun();
+  }
+
+  function endRun() {
+    run.over = true;
+    levelCleared = true;
+    const record = run.dist > bestRun;
+    if (record) { bestRun = run.dist; storage.set('hoppy_best_run', bestRun); }
+    const reward = Math.floor(run.dist / 35);
+    if (reward) addShards(reward);
+    AudioFX.play('die');
+    hurtTimer = HURT_TIME;
+    spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#fb923c', 30, 260, 5);
+    document.getElementById('runScore').textContent = `${run.dist}m`;
+    document.getElementById('runDetails').textContent =
+      `${record ? 'New record! ' : `Best: ${bestRun}m · `}Falls: ${run.falls} · +${reward} Red Shard${reward === 1 ? '' : 's'}`;
+    openModal('modalRunOver');
+  }
+
+  function drawLava() {
+    if (mode !== 'run') return;
+    const edge = run.lava - cam.x;
+    ctx.save();
+    if (edge < 30) {
+      // off screen: warning glow on the left
+      const near = Math.max(0.15, 1 + edge / 500);
+      const g = ctx.createLinearGradient(0, 0, 130, 0);
+      g.addColorStop(0, `rgba(239, 68, 68, ${0.7 * Math.min(1, near)})`);
+      g.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 130, height);
+    }
+    if (edge > -30) {
+      const wave = y => edge + Math.sin(y * 0.045 + globalTime * 5) * 10 + Math.sin(y * 0.11 - globalTime * 8) * 5;
+      const trace = () => { for (let y = -10; y <= height + 10; y += 12) ctx.lineTo(wave(y), y); };
+      const g = ctx.createLinearGradient(edge - 220, 0, edge + 12, 0);
+      g.addColorStop(0, '#0a0000');
+      g.addColorStop(0.55, '#7f1d1d');
+      g.addColorStop(0.85, '#dc2626');
+      g.addColorStop(1, '#fb923c');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(-20, -10); trace(); ctx.lineTo(-20, height + 10); ctx.closePath(); ctx.fill();
+      ctx.shadowColor = '#f97316';
+      ctx.shadowBlur = 26;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); trace(); ctx.stroke();
+    }
+    // embers blowing ahead of the lava
+    ctx.shadowBlur = 0;
+    if (fxOn()) {
+      for (let i = 0; i < 28; i++) {
+        const t = (globalTime * (0.5 + (i % 5) * 0.13) + i * 0.37) % 1;
+        const x = Math.max(edge, -10) + t * (120 + (i % 7) * 30);
+        const y = ((i * 97) % 100) / 100 * height - t * 60;
+        ctx.globalAlpha = 1 - t;
+        ctx.fillStyle = i % 3 ? '#fb923c' : '#fde047';
+        ctx.fillRect(x, y, 3, 3);
+      }
+    }
+    ctx.restore();
+  }
+
   // --- Custom Level Loading / Encoding ---
   function loadBuildData(data) {
     levelInMap = LEVELS.includes(data);
@@ -2875,6 +3411,7 @@
 
   // --- Player Reset & Respawn ---
   function respawnPlayer(playSound = true, fullReset = false) {
+    if (mode === 'run' && playSound) { runRespawn(); return; }
     if (playSound) AudioFX.play('die');
     hurtTimer = playSound ? HURT_TIME : 0;
     if (playSound) {
@@ -2944,6 +3481,10 @@
     if (levelCleared) return;
     runTimer += dt;
     updateMobs(dt);
+    if (mode === 'run') {
+      updateRun(dt);
+      if (run.over) return;
+    }
 
     // Input direction
     const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -3274,7 +3815,7 @@
     checkInteractions(dt);
 
     // Fall out of bounds
-    const maxY = mode === 'infinite' ? 19 * TILE : 26 * TILE;
+    const maxY = (mode === 'infinite' || mode === 'run') ? 19 * TILE : 26 * TILE;
     if (player.y > maxY) {
       respawnPlayer(true);
     }
@@ -3291,7 +3832,7 @@
       statSecondaryLabel.textContent = 'Best';
       statSecondaryVal.textContent = `${bestDist}m`;
       generateInfiniteUntil(Math.floor(player.x / TILE) + 52);
-    } else {
+    } else if (mode !== 'run') {
       statPrimaryLabel.textContent = 'Time';
       statPrimaryVal.textContent = `${runTimer.toFixed(1)}s`;
       statSecondaryLabel.textContent = 'Mode';
@@ -3470,10 +4011,10 @@
             player.activeCheckpointKey = k;
             player.checkpointX = gx * TILE + (TILE - player.w) / 2;
             player.checkpointY = (gy + 1) * TILE - player.h - 2;
-            // Award Red Shards! The farther you go, the more shards you earn (3..12+)
+            // Award Red Shards! Infinite mode: 3 to 5 shards, rising slowly with distance
             const distFromStart = Math.max(0, Math.floor((gx * TILE - player.spawnX) / TILE));
             const reward = mode === 'infinite'
-              ? 3 + Math.floor(distFromStart / 20)
+              ? 3 + Math.min(2, Math.floor(distFromStart / 80))
               : (mode === 'levels' ? 3 + currentLevelIdx : 3);
             addShards(reward);
             AudioFX.play('checkpoint');
@@ -3606,7 +4147,7 @@
 
   // --- Drawing Helpers ---
   function drawBackground() {
-    const th = THEMES[settings.theme] || THEMES.midnight;
+    const th = (mode === 'run' && !onHomeScreen) ? THEMES.void : (THEMES[settings.theme] || THEMES.midnight);
     const sky = ctx.createLinearGradient(0, 0, 0, height);
     sky.addColorStop(0, th.stops[0]);
     sky.addColorStop(0.5, th.stops[1]);
@@ -3654,7 +4195,7 @@
       ctx.globalAlpha = 1;
     }
 
-    if (th.kind !== 'milky_way') {
+    if (th.kind !== 'milky_way' && th.kind !== 'void') {
       const bodyX = width * 0.78 - (cam.x * 0.015 % width);
       const bodyY = height * 0.22;
       const glow = ctx.createRadialGradient(bodyX, bodyY, 8, bodyX, bodyY, 155);
@@ -3699,6 +4240,7 @@
       ctx.fill();
     }
 
+    drawThemeDecor(th);
     ctx.fillStyle = th.ridgeBack;
     drawRidge(cam.x * 0.08, height * 0.72, 160, 72);
     ctx.fillStyle = th.ridgeFront;
@@ -4125,10 +4667,66 @@
         c.moveTo(d * 9, -27); c.lineTo(d * 17, -26);
       }
       c.stroke();
+    } else if (id === 'witch') {
+      c.fillStyle = '#1e1b4b'; c.strokeStyle = '#020617';
+      c.beginPath(); c.ellipse(0, -22, 17, 3.6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(-10, -23); c.quadraticCurveTo(-6, -34, 5, -45); c.quadraticCurveTo(8, -34, 11, -23); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#f59e0b'; c.fillRect(-10.5, -26, 21, 3);
+    } else if (id === 'santa') {
+      c.fillStyle = '#dc2626'; c.strokeStyle = '#7f1d1d';
+      c.beginPath(); c.moveTo(-11, -22); c.quadraticCurveTo(-9, -36, 12, -34); c.quadraticCurveTo(4, -29, 11, -22); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#f8fafc'; c.beginPath(); c.roundRect(-12.5, -25, 25, 5.5, 2.7); c.fill(); c.stroke();
+      dot(13, -34, 3.6, '#f8fafc');
+    } else if (id === 'bunny') {
+      for (const x of [-5.5, 5.5]) {
+        c.fillStyle = '#f8fafc'; c.strokeStyle = '#94a3b8';
+        c.beginPath(); c.ellipse(x, -33, 3.6, 10, x * 0.05, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#f9a8d4';
+        c.beginPath(); c.ellipse(x, -33, 1.8, 6.5, x * 0.05, 0, Math.PI * 2); c.fill();
+      }
+    } else if (id === 'tiara') {
+      c.strokeStyle = '#fbbf24'; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(-10, -21); c.quadraticCurveTo(0, -25, 10, -21); c.stroke();
+      c.fillStyle = '#fbbf24';
+      c.beginPath(); c.moveTo(-9, -23); c.lineTo(-7, -31); c.lineTo(-4, -23); c.moveTo(-2, -24); c.lineTo(0, -34); c.lineTo(2, -24); c.moveTo(4, -23); c.lineTo(7, -31); c.lineTo(9, -23); c.fill();
+      dot(0, -27, 2.4, '#38bdf8'); dot(-6, -25, 1.8, '#f472b6'); dot(6, -25, 1.8, '#f472b6');
+    } else if (id === 'beret') {
+      c.fillStyle = '#7c3aed'; c.strokeStyle = '#4c1d95';
+      c.beginPath(); c.ellipse(-2, -24, 13, 6, -0.2, 0, Math.PI * 2); c.fill(); c.stroke();
+      dot(-2, -30, 1.8, '#4c1d95');
+    } else if (id === 'sombrero') {
+      c.fillStyle = '#d97706'; c.strokeStyle = '#78350f';
+      c.beginPath(); c.ellipse(0, -22, 22, 5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#f59e0b';
+      c.beginPath(); c.moveTo(-9, -22); c.quadraticCurveTo(-10, -35, 0, -35); c.quadraticCurveTo(10, -35, 9, -22); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#be123c'; c.fillRect(-9, -25, 18, 2.6);
+    } else if (id === 'alien') {
+      c.strokeStyle = '#4ade80'; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(-3, -24); c.lineTo(-5, -36); c.moveTo(3, -24); c.lineTo(5, -36); c.stroke();
+      dot(-5, -37, 2.6, '#86efac'); dot(5, -37, 2.6, '#86efac');
+      c.strokeStyle = 'rgba(134, 239, 172, 0.75)'; c.lineWidth = 2.2;
+      c.beginPath(); c.arc(0, -10, 17, 0, Math.PI * 2); c.stroke();
+    } else if (id === 'pumpkin') {
+      c.fillStyle = '#f97316'; c.strokeStyle = '#9a3412'; c.lineWidth = 1.4;
+      c.beginPath(); c.ellipse(0, -27, 13, 8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(-5, -27, 4, 7.5, 0, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.ellipse(5, -27, 4, 7.5, 0, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#65a30d'; c.fillRect(-1.8, -38, 3.6, 6);
+    } else if (id === 'pilot') {
+      c.fillStyle = '#1e3a8a'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(0, -22, 11.5, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(7, -21, 8.5, 2.6, 0.05, 0, Math.PI * 2); c.fill(); c.stroke();
+      dot(0, -26, 2.2, '#fbbf24');
+    } else if (id === 'bandana') {
+      c.strokeStyle = '#dc2626'; c.lineWidth = 4.5; c.lineCap = 'round';
+      c.beginPath(); c.arc(0, -12, 12.6, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+      c.fillStyle = '#b91c1c';
+      c.beginPath(); c.moveTo(9, -18); c.lineTo(19, -15); c.lineTo(15, -8); c.lineTo(10, -13); c.closePath(); c.fill();
     }
   }
 
   function drawExtraWing(c, id, time, flap) {
+    const dot = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
     c.save();
     c.lineWidth = 1.5;
     if (id === 'cloak') {
@@ -4158,12 +4756,85 @@
       c.moveTo(0, 0); c.lineTo(-10, -18); c.lineTo(-27, -15); c.quadraticCurveTo(-19, -9, -22, -1);
       c.quadraticCurveTo(-14, -4, -14, 7); c.quadraticCurveTo(-8, 1, 0, 6);
       c.closePath(); c.fill(); c.stroke();
+    } else if (id === 'feathers') {
+      const cols = ['#f8fafc', '#fde68a', '#bae6fd', '#fbcfe8', '#fef3c7'];
+      for (let i = 0; i < 5; i++) {
+        c.save();
+        c.translate(-6, -2);
+        c.rotate(-1.05 + i * 0.4 + flap * 0.6);
+        c.fillStyle = cols[i]; c.strokeStyle = '#78350f';
+        c.beginPath(); c.ellipse(-11, 0, 13, 3.4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.restore();
+      }
+    } else if (id === 'moth') {
+      c.save();
+      c.translate(-5, -2);
+      c.rotate(-0.15 + flap * 1.1);
+      c.fillStyle = '#a16207'; c.strokeStyle = '#422006';
+      c.beginPath(); c.ellipse(-12, -6, 12, 9, -0.4, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#78350f';
+      c.beginPath(); c.ellipse(-9, 6, 8, 6, 0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+      dot(-14, -6, 3, '#fde68a'); dot(-10, 6, 2.2, '#fde68a');
+      c.restore();
+    } else if (id === 'ghost') {
+      const sway = Math.sin(time * 4) * 3 + flap * 4;
+      c.fillStyle = 'rgba(186, 230, 253, 0.55)'; c.strokeStyle = 'rgba(125, 211, 252, 0.9)';
+      c.beginPath();
+      c.moveTo(4, -2); c.quadraticCurveTo(-14, -22, -28 - sway, -6);
+      c.quadraticCurveTo(-23, 0, -27 - sway, 6); c.quadraticCurveTo(-20, 4, -17, 11);
+      c.quadraticCurveTo(-12, 4, -8, 12); c.quadraticCurveTo(-4, 4, 4, 6);
+      c.closePath(); c.fill(); c.stroke();
+    } else if (id === 'crystalwings') {
+      c.fillStyle = 'rgba(186, 230, 253, 0.85)'; c.strokeStyle = '#38bdf8';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(-20, -18); c.lineTo(-30, -4); c.lineTo(-14, 4); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(0, 4); c.lineTo(-18, 8); c.lineTo(-24, 18); c.lineTo(-8, 12); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#f0f9ff'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(-4, -2); c.lineTo(-20, -12); c.stroke();
+    } else if (id === 'electric') {
+      c.strokeStyle = '#facc15'; c.lineWidth = 2.2; c.shadowColor = '#fde047'; c.shadowBlur = 10;
+      const zig = (sgn) => {
+        const j = Math.sin(time * 30) * 1.5;
+        c.beginPath();
+        c.moveTo(-4, -4);
+        [[-9, -7], [-12, -1 + j], [-18, -12], [-21, -5 + j], [-27, -19]].forEach(([x, y]) => c.lineTo(x, y * sgn));
+        c.stroke();
+      };
+      zig(1); zig(-0.6);
+      c.shadowBlur = 0;
+    } else if (id === 'petal') {
+      c.fillStyle = '#f9a8d4'; c.strokeStyle = '#db2777'; c.lineWidth = 1;
+      for (let i = 0; i < 5; i++) {
+        const a = time * 2 + i * 1.257;
+        const x = -12 + Math.cos(a) * 11, y = -4 + Math.sin(a) * 9;
+        c.beginPath(); c.ellipse(x, y, 4.2, 2.3, a, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
+    } else if (id === 'peacock') {
+      for (let i = 0; i < 5; i++) {
+        c.save();
+        c.translate(-6, -2);
+        c.rotate(-1.25 + i * 0.32 + flap * 0.5);
+        c.fillStyle = '#0f766e'; c.strokeStyle = '#22d3ee';
+        c.beginPath(); c.ellipse(-14, 0, 14, 4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        dot(-22, 0, 2.6, '#1d4ed8');
+        c.restore();
+      }
+    } else if (id === 'heartwings') {
+      const beat = 6 + Math.sin(time * 5) * 1;
+      const heart = (x, y, sz) => {
+        c.beginPath();
+        c.moveTo(x, y + sz * 0.35);
+        c.bezierCurveTo(x - sz, y - sz * 0.5, x - sz * 0.5, y - sz, x, y - sz * 0.4);
+        c.bezierCurveTo(x + sz * 0.5, y - sz, x + sz, y - sz * 0.5, x, y + sz * 0.35);
+        c.fill(); c.stroke();
+      };
+      c.fillStyle = '#fb7185'; c.strokeStyle = '#9f1239';
+      heart(-20, -8, beat); heart(-13, 6, beat * 0.7);
     }
     c.restore();
   }
 
   // Reusable Character Renderer (used in game & customization preview)
-  function drawCharacter(c, cx, cy, facing, scaleX, scaleY, opts, time, vy, grounded, runCycle, alpha = 1) {
+  function drawCharacter(c, cx, cy, facing, scaleX, scaleY, opts, time, vy, grounded, runCycle, alpha = 1, swing = null) {
     c.save();
     c.globalAlpha = alpha;
     c.translate(cx, cy);
@@ -4180,7 +4851,7 @@
     const poseUpper = () => {
       c.save();
       c.translate(0, 10 - bob);
-      c.rotate(lean);
+      c.rotate(lean + (swing ? swing.lean : 0));
       c.translate(0, -10);
     };
     poseUpper();
@@ -4426,6 +5097,31 @@
     c.lineWidth = 1.5;
     c.stroke();
 
+    // Swinging arm and held glow sword
+    if (swing && swing.alpha > 0.01) {
+      const sx = 4, sy = 2;
+      const hx = sx + Math.cos(swing.ang) * 13, hy = sy + Math.sin(swing.ang) * 13;
+      const ex = hx + Math.cos(swing.ang) * 16, ey = hy + Math.sin(swing.ang) * 16;
+      c.save();
+      c.globalAlpha = alpha * swing.alpha;
+      c.lineCap = 'round';
+      c.strokeStyle = '#0f172a';
+      c.lineWidth = 4;
+      c.beginPath(); c.moveTo(sx, sy); c.lineTo(hx, hy); c.stroke();
+      c.shadowColor = swing.color;
+      c.shadowBlur = 8;
+      c.strokeStyle = swing.color;
+      c.lineWidth = 5;
+      c.beginPath(); c.moveTo(hx, hy); c.lineTo(ex, ey); c.stroke();
+      c.shadowBlur = 0;
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(hx, hy); c.lineTo(ex, ey); c.stroke();
+      c.fillStyle = '#f8fafc';
+      c.beginPath(); c.arc(hx, hy, 3.2, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
     c.translate(0, headLag);
 
     // --- Glassy Round Head (No eyes, sleek glossy reflection) ---
@@ -4655,6 +5351,7 @@
     if (subMode === 'build') drawGrid();
     drawTiles();
     drawMobs();
+    drawSigns();
     if (subMode === 'build') drawEditorGuides();
 
     // Afterimages
@@ -4688,17 +5385,21 @@
       ctx.fill();
     }
 
+    const auraColor = auraRGB();
+    if (auraColor) drawAura(player.x - cam.x + player.w / 2, player.y - cam.y + player.h / 2, auraColor, 3, 34);
+
     // Player
     drawCharacter(
       ctx,
       player.x - cam.x + player.w / 2,
       player.y - cam.y + player.h / 2,
       player.facing, player.scaleX, player.scaleY,
-      customization, globalTime, player.vy, player.grounded, player.runCycle, 1
+      customization, globalTime, player.vy, player.grounded, player.runCycle, 1, slashPose(localSlash)
     );
 
     drawFriends();
     drawSlash();
+    drawLava();
 
     // Particles
     for (const p of particles) {
@@ -4777,7 +5478,11 @@
   }
 
   // --- Main Loop ---
+  let lastDrawAt = 0;
   function loop(now) {
+    requestAnimationFrame(loop);
+    if (lastDrawAt && now - lastDrawAt < 1000 / (settings.fps || 60) - 2) return;
+    lastDrawAt = now;
     if (!lastTime) lastTime = now;
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
@@ -4785,7 +5490,7 @@
 
     if (hitstopTimer > 0) {
       hitstopTimer -= dt;
-    } else if (!onHomeScreen && subMode === 'play') {
+    } else if (!onHomeScreen && subMode === 'play' && !(mode === 'run' && document.querySelector('.modal-backdrop:not(.hidden)'))) {
       updatePlayer(dt);
     }
     updateCamera(dt);
@@ -4796,8 +5501,6 @@
     jumpJustPressed = false;
     jumpJustReleased = false;
     dashJustPressed = false;
-
-    requestAnimationFrame(loop);
   }
 
   // --- Mode Switching ---
@@ -4815,6 +5518,7 @@
     controlsHint.style.display = '';
     canvas.classList.add('playing');
     loadBuildData(LEVELS[idx]);
+    updateSeedUI();
     hideHome();
     closeModal('modalLevels');
     showToast(LEVELS[idx].name);
@@ -4941,7 +5645,8 @@
       slashQueued = true;
     }
     if (matchesKey(e, kb.restart)) {
-      respawnPlayer(false);
+      if (mode === 'run') startRun(net.isGuest() ? run.seed : 0);
+      else respawnPlayer(false);
     }
     if (e.code === 'KeyE' && mode === 'custom') {
       setSubMode(subMode === 'play' ? 'build' : 'play');
@@ -5330,6 +6035,11 @@
     bd.addEventListener('click', e => { if (e.target === bd) bd.classList.add('hidden'); });
   });
 
+  const playRun = () => { AudioFX.init(); startRun(net.isGuest() ? run.seed : 0); };
+  document.getElementById('btnModeRun').addEventListener('click', playRun);
+  document.getElementById('homeRunBtn').addEventListener('click', playRun);
+  document.getElementById('btnRunAgain').addEventListener('click', playRun);
+  document.getElementById('btnRunHome').addEventListener('click', () => { closeModal('modalRunOver'); showLoadingScreen(1100, -1); showHome(); });
   btnModeInfinite.addEventListener('click', () => { AudioFX.init(); setMode('infinite'); });
   btnModeLevels.addEventListener('click', () => { AudioFX.init(); renderLevelGrid(); openModal('modalLevels'); });
   btnModeCustom.addEventListener('click', () => { AudioFX.init(); setMode('custom'); });
@@ -5340,6 +6050,7 @@
   btnRestart.addEventListener('click', () => {
     AudioFX.init();
     if (mode === 'infinite') resetInfiniteWorld();
+    else if (mode === 'run') startRun(net.isGuest() ? run.seed : 0);
     else respawnPlayer(false, true);
   });
   btnMute.addEventListener('click', () => {
@@ -5605,6 +6316,55 @@
     return ic;
   }
 
+  // Chip row for a color list (aura or dash trail)
+  function buildColorChips(containerId, options, field, keyPrefix) {
+    const box = document.getElementById(containerId);
+    box.innerHTML = '';
+    options.forEach(o => {
+      const unlocked = isItemUnlocked(keyPrefix + o.id, o.cost);
+      const btn = document.createElement('button');
+      btn.className = 'chip' + (customization[field] === o.id ? ' active' : '') + (!unlocked ? ' locked' : '');
+      btn.title = unlocked ? o.label : `${o.label} (${o.cost} Red Shards)`;
+      btn.setAttribute('aria-label', btn.title);
+      const plain = o.id === 'none' || o.id === 'auto';
+      const rgb = rgbFor(o.id);
+      const fill = plain ? 'transparent'
+        : o.id === 'rainbow' ? 'conic-gradient(#f87171, #fde047, #4ade80, #38bdf8, #a78bfa, #f87171)'
+        : `radial-gradient(circle, rgba(${rgb}, 1) 0%, rgba(${rgb}, 0) 70%)`;
+      const dot = document.createElement('span');
+      dot.style.cssText = `display:block; width:34px; height:34px; margin:0 auto; border-radius:50%; background:${fill}; ${plain ? 'border:2px dashed #64748b; box-sizing:border-box;' : ''}`;
+      btn.appendChild(dot);
+      btn.insertAdjacentHTML('beforeend', `<span class="chip-name">${o.label}</span>`);
+      if (!unlocked) {
+        const tag = document.createElement('span');
+        tag.className = 'price-tag';
+        tag.textContent = `◆ ${o.cost}`;
+        btn.appendChild(tag);
+      }
+      btn.addEventListener('click', () => {
+        if (!unlocked) {
+          if (redShards >= o.cost) {
+            addShards(-o.cost);
+            unlockedItems.add(keyPrefix + o.id);
+            storage.set('hoppy_unlocked', Array.from(unlockedItems));
+            customization[field] = o.id;
+            saveCustom();
+            AudioFX.play('win');
+            showToast(`Unlocked ${o.label}!`);
+            refreshShopChips();
+          } else {
+            showToast(`Need ${o.cost - redShards} more Red Shards`);
+          }
+          return;
+        }
+        customization[field] = o.id;
+        saveCustom();
+        refreshShopChips();
+      });
+      box.appendChild(btn);
+    });
+  }
+
   function refreshShopChips() {
     const hatChips = document.getElementById('hatChips');
     hatChips.innerHTML = '';
@@ -5683,6 +6443,9 @@
       });
       wingChips.appendChild(btn);
     });
+
+    buildColorChips('auraChips', AURA_OPTIONS, 'aura', 'aura_');
+    buildColorChips('trailChips', TRAIL_OPTIONS, 'trail', 'trail_');
   }
   refreshShopChips();
 
@@ -5691,6 +6454,8 @@
     customization.hat = any(HAT_OPTIONS.filter(h => isItemUnlocked('hat_' + h.id, h.cost))).id;
     customization.wings = any(WING_OPTIONS.filter(w => isItemUnlocked('wing_' + w.id, w.cost))).id;
     customization.color = any(COLOR_PRESETS);
+    customization.aura = any(AURA_OPTIONS.filter(a => isItemUnlocked('aura_' + a.id, a.cost))).id;
+    customization.trail = any(TRAIL_OPTIONS.filter(t => isItemUnlocked('trail_' + t.id, t.cost))).id;
     colorPickerInput.value = customization.color;
     swatchRow.querySelectorAll('.color-swatch').forEach((el, i) => el.classList.toggle('active', COLOR_PRESETS[i] === customization.color));
     saveCustom();
@@ -6007,14 +6772,59 @@
     document.getElementById('app').classList.add('on-home');
     document.getElementById('homeBestBadge').textContent = `Best: ${bestDist}m`;
     document.getElementById('homeOverlay').classList.remove('hidden');
+    AudioFX.setTrack('home');
   }
   function hideHome() {
     onHomeScreen = false;
     document.getElementById('app').classList.remove('on-home');
     document.getElementById('homeOverlay').classList.add('hidden');
+    AudioFX.setTrack('game');
   }
 
-  document.getElementById('btnHome').addEventListener('click', () => { AudioFX.init(); showHome(); });
+  // Loading screen: a short run-in before a level opens
+  const loadScreen = document.getElementById('loadScreen');
+  const loadCanvas = document.getElementById('loadCanvas');
+  const lctx = loadCanvas.getContext('2d');
+  let loadRaf = 0;
+  // dir = 1 runs to the right (going in), dir = -1 runs to the left (going home)
+  function showLoadingScreen(ms = 1400, dir = 1) {
+    cancelAnimationFrame(loadRaf);
+    loadScreen.classList.remove('fade');
+    loadScreen.classList.add('show');
+    const w = loadScreen.clientWidth, h = loadScreen.clientHeight;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    loadCanvas.width = Math.floor(w * d);
+    loadCanvas.height = Math.floor(h * d);
+    const label = dir > 0 ? 'Loading' : 'Going home';
+    const t0 = performance.now();
+    const frame = now => {
+      const t = Math.max(0, (now - t0) / 1000);
+      const k = Math.min(1, t * 1000 / ms);
+      lctx.setTransform(d, 0, 0, d, 0, 0);
+      lctx.fillStyle = '#000000';
+      lctx.fillRect(0, 0, w, h);
+      // the runner, small, alone in the middle, running in place
+      drawCharacter(lctx, w / 2, h / 2 - 10, dir, 0.85, 0.85, customization, t, 0, true, t * 13, 1);
+      lctx.fillStyle = '#e2e8f0';
+      lctx.font = '600 14px sans-serif';
+      lctx.textAlign = 'center';
+      lctx.fillText(label + '.'.repeat(Math.floor(t * 3) % 4), w / 2, h / 2 + 38);
+      if (k < 1) {
+        loadRaf = requestAnimationFrame(frame);
+      } else {
+        loadScreen.classList.add('fade');
+        setTimeout(() => loadScreen.classList.remove('show', 'fade'), 400);
+      }
+    };
+    loadRaf = requestAnimationFrame(frame);
+  }
+  ['homePlayBtn', 'homeRunBtn', 'homeBuildBtn'].forEach(id =>
+    document.getElementById(id).addEventListener('click', () => showLoadingScreen()));
+  document.getElementById('modalLevels').addEventListener('click', e => {
+    if (e.target.closest('button') && !e.target.closest('[data-close]')) showLoadingScreen();
+  });
+
+  document.getElementById('btnHome').addEventListener('click', () => { AudioFX.init(); showLoadingScreen(1100, -1); showHome(); });
   document.getElementById('homeLevelsBtn').addEventListener('click', () => {
     AudioFX.init();
     renderLevelGrid();
@@ -6097,6 +6907,8 @@
   setSwapHands.checked = !!settings.swapHands;
   setTouchMode.value = settings.touchMode;
   setTheme.value = settings.theme;
+  document.getElementById('setQuality').value = settings.quality;
+  document.getElementById('setFps').value = String(settings.fps);
   setParticles.checked = !!settings.particles;
   setTrail.checked = !!settings.trail;
 
@@ -6117,6 +6929,8 @@
   setSwapHands.addEventListener('change', e => { settings.swapHands = e.target.checked; saveSettings(); });
   setTouchMode.addEventListener('change', e => { settings.touchMode = e.target.value; saveSettings(); });
   setTheme.addEventListener('change', e => { settings.theme = e.target.value; saveSettings(); });
+  document.getElementById('setQuality').addEventListener('change', e => { settings.quality = e.target.value; saveSettings(); resize(); });
+  document.getElementById('setFps').addEventListener('change', e => { settings.fps = Number(e.target.value); saveSettings(); });
   setParticles.addEventListener('change', e => { settings.particles = e.target.checked; saveSettings(); });
   setTrail.addEventListener('change', e => { settings.trail = e.target.checked; saveSettings(); });
 
@@ -6173,11 +6987,13 @@
     function currentWorld() {
       if (mode === 'infinite') return { mode, seed: currentInfSeed };
       if (mode === 'levels') return { mode, idx: currentLevelIdx };
+      if (mode === 'run') return { mode, seed: run.seed };
       return { mode: 'custom', name: currentBuildName, tiles: Object.fromEntries(customTiles), meta: Object.fromEntries(customMeta) };
     }
     function keyOf(w) {
       if (w.mode === 'infinite') return 'i:' + w.seed;
       if (w.mode === 'levels') return 'l:' + w.idx;
+      if (w.mode === 'run') return 'r:' + w.seed;
       return 'b:' + hash(JSON.stringify([w.tiles, w.meta]));
     }
 
@@ -6187,6 +7003,8 @@
       if (w.mode === 'infinite') {
         currentInfSeed = normalizeSeed(String(w.seed));
         setMode('infinite');
+      } else if (w.mode === 'run') {
+        startRun(num(w.seed, 1));
       } else if (w.mode === 'levels' && LEVELS[w.idx]) {
         startLevel(w.idx);
       } else if (w.mode === 'custom') {
