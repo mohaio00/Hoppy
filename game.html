@@ -92,13 +92,12 @@
   }
 
   .brand-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--accent-warm);
-    box-shadow: 0 0 10px var(--accent-warm);
+    width: 22px;
+    height: 22px;
     display: inline-block;
+    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.7));
   }
+  .brand-dot svg { width: 100%; height: 100%; display: block; }
 
   .btn {
     appearance: none;
@@ -150,6 +149,7 @@
   }
 
   /* Compact stats pill */
+  .stats-pill.ability-pill { left: auto; right: 10px; }
   .stats-pill {
     position: absolute;
     top: 58px;
@@ -205,6 +205,13 @@
     margin-left: 3px;
     transition: opacity 0.15s, transform 0.15s;
   }
+  .jump-pips { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
+  .jump-slot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #334155; border: 1.5px solid #475569;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .jump-slot.on { background: #a855f7; border-color: #d8b4fe; box-shadow: 0 0 8px #a855f7; }
   .jump-pip.empty {
     background: #475569;
     box-shadow: none;
@@ -380,6 +387,10 @@
     border-color: rgba(216, 180, 254, 0.55);
   }
   @media (max-width: 430px) {
+    .topbar .btn { padding: 5px 6px; font-size: 11px; }
+    .topbar .btn.icon-only { width: 30px; min-width: 30px; padding: 5px 0; }
+    .topbar { gap: 4px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; scrollbar-width: none; justify-content: flex-start; }
+    .topbar::-webkit-scrollbar { display: none; }
     .touch-cluster { gap: 5px; }
     .touch-btn.joystick { width: 100px; height: 100px; }
   }
@@ -498,8 +509,8 @@
   .home-title {
     margin: 0;
     font-size: clamp(52px, 11vw, 84px);
-    font-weight: 900;
-    letter-spacing: -0.03em;
+    font-weight: 200;
+    letter-spacing: 0.02em;
     color: #fff;
     text-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
     line-height: 1;
@@ -889,18 +900,20 @@
   <div class="topbar">
     <div class="bar-group">
       <button id="btnHome" class="btn icon-only" title="Home Screen">⌂</button>
-      <div class="brand"><span class="brand-dot"></span>Hoppy</div>
-      <button id="btnModeInfinite" class="btn active" title="Infinite procedural platforms">Infinite</button>
-      <button id="btnModeLevels" class="btn" title="Learn the controls">Tutorial</button>
-      <button id="btnModeRun" class="btn" title="Outrun the lava">Run</button>
-      <button id="btnModeCustom" class="btn" title="Build and play custom level">Build &amp; Play</button>
+          <button id="statSeedBtn" class="btn" style="padding:2px 7px; margin-right:2px; font-size:11px; border:1px solid rgba(56,189,248,0.4); color:#7dd3fc; pointer-events:auto;" title="Tap to copy Infinite Seed code">HOP-0000</button>
+      <div class="brand"><span class="brand-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,0 14.94,7.96 23.41,8.29 16.75,13.55 19.05,21.71 12,17 4.95,21.71 7.25,13.55 0.59,8.29 9.06,7.96" fill="#fbbf24" stroke="#b45309" stroke-width="0.8" stroke-linejoin="round"/><text x="12" y="15.6" text-anchor="middle" font-size="9.5" font-weight="800" font-family="Arial, sans-serif" fill="#1f2937">H</text></svg></span>Hoppy</div>
+      <button id="btnModeInfinite" data-i18n="infinite" class="btn active" title="Infinite procedural platforms">Infinite</button>
+      <button id="btnModeLevels" data-i18n="tutorial" class="btn" title="Learn the controls">Tutorial</button>
+      <button id="btnModeRun" data-i18n="lavaTitle" class="btn" title="Outrun the lava">Lava Run</button>
+      <button id="btnModeCustom" data-i18n="buildPlay" class="btn" title="Build and play custom level">Build &amp; Play</button>
       <button id="btnTogglePlayEdit" class="btn warm" style="display:none;" title="Switch Play / Edit (E)">Edit</button>
     </div>
 
     <div class="bar-group">
-      <button id="btnCustomize" class="btn" title="Customize head color, hat, and wings">Customize</button>
+      <button id="btnCustomize" data-i18n="customize" class="btn" title="Customize head color, hat, and wings">Customize</button>
       <button id="btnFriends" class="btn warm" title="Play online with friends">👥</button>
-      <button id="btnShare" class="btn" title="Share or join someone else's build">Builds</button>
+      <button id="btnChat" class="btn" title="Chat with friends">💬</button>
+      <button id="btnShare" class="btn" title="Share or join someone else's build" style="display:none">Builds</button>
       <button id="btnSettings" class="btn icon-only" title="Settings">⚙</button>
       <button id="btnRestart" class="btn icon-only" title="Restart (R)">↻</button>
       <button id="btnMute" class="btn icon-only" title="Toggle Sound">🔊</button>
@@ -911,10 +924,13 @@
   <div id="statsPill" class="stats-pill">
     <div class="stat-item"><span class="label" id="statPrimaryLabel">Dist</span><span class="val" id="statPrimaryVal">0m</span></div>
     <div class="stat-item"><span class="label" id="statSecondaryLabel">Best</span><span class="val" id="statSecondaryVal">0m</span></div>
+    <div class="stat-item" style="display:none"><span class="shard-gem"></span><span class="val" id="statShardsVal" style="margin-left:5px; color:#fecdd3;">0</span></div>
+  </div>
+
+  <!-- Ability meters (right side) -->
+  <div id="abilityPill" class="stats-pill ability-pill">
     <div class="stat-item"><span class="label">Dash</span><span id="dashPip" class="dash-pip"></span></div>
-    <div class="stat-item"><span class="label">Air</span><span id="jumpPip" class="jump-pip empty"></span></div>
-    <div class="stat-item"><span class="shard-gem"></span><span class="val" id="statShardsVal" style="margin-left:5px; color:#fecdd3;">0</span></div>
-    <button id="statSeedBtn" class="btn" style="padding:2px 7px; font-size:11px; border:1px solid rgba(56,189,248,0.4); color:#7dd3fc; pointer-events:auto;" title="Tap to copy Infinite Seed code">HOP-0000</button>
+    <div class="stat-item"><span class="label">Air</span><span id="jumpPip" class="jump-pips"><i class="jump-slot"></i><i class="jump-slot"></i></span></div>
   </div>
 
   <!-- Controls Hint (desktop) -->
@@ -1100,28 +1116,41 @@
     </div>
     <div class="home-actions">
       <div class="home-row">
-        <button id="homePlayBtn" class="home-btn-play" style="white-space:nowrap; font-size:16px; padding-left:4px; padding-right:4px;">Infinite</button>
-        <button id="homeRunBtn" class="home-btn-play" style="white-space:nowrap; font-size:16px; padding-left:4px; padding-right:4px; background:linear-gradient(135deg,#f97316,#991b1b); color:#fff7ed;">🔥 Lava Run</button>
+        <button id="homePlayBtn" data-i18n="infinite" class="home-btn-play" style="white-space:nowrap; font-size:16px; padding-left:4px; padding-right:4px;">Infinite</button>
+        <button id="homeRunBtn" data-i18n="lavaRun" class="home-btn-play" style="white-space:nowrap; font-size:16px; padding-left:4px; padding-right:4px; background:linear-gradient(135deg,#f97316,#991b1b); color:#fff7ed;">🔥 Lava Run</button>
       </div>
       <div class="home-row">
-        <button id="homeLevelsBtn" class="home-btn-sec">Tutorial</button>
-        <button id="homeCustomBtn" class="home-btn-sec">Customize</button>
+        <button id="homeLevelsBtn" data-i18n="tutorial" class="home-btn-sec">Tutorial</button>
+        <button id="homeCustomBtn" data-i18n="customize" class="home-btn-sec">Customize</button>
       </div>
       <div class="home-row">
-        <button id="homeBuildBtn" class="home-btn-sec">Build &amp; Play</button>
-        <button id="homeSettingsBtn" class="home-btn-sec">Settings</button>
+        <button id="homeBuildBtn" data-i18n="buildPlay" class="home-btn-sec">Build &amp; Play</button>
+        <button id="homeSettingsBtn" data-i18n="settings" class="home-btn-sec">Settings</button>
       </div>
       <div class="home-row">
-        <button id="homeFriendsBtn" class="home-btn-sec" style="grid-column:1 / -1; border-color:#34d399;">👥 Play with Friends</button>
+        <button id="homeFriendsBtn" data-i18n="friends" class="home-btn-sec" style="grid-column:1 / -1; border-color:#34d399;">👥 Play with Friends</button>
       </div>
       <div class="home-row">
-        <button id="homeBuildsBtn" class="home-btn-sec">Builds</button>
-        <button id="homeDownloadBtn" class="home-btn-sec" title="Download Hoppy.html to play offline in Chrome">Download</button>
+        <button id="homeBuildsBtn" data-i18n="builds" class="home-btn-sec">Builds</button>
+        <button id="homeDownloadBtn" data-i18n="download" class="home-btn-sec" title="Download Hoppy.html to play offline in Chrome">Download</button>
       </div>
     </div>
   </div>
 
   <!-- Online Play Modal -->
+  <div id="modalChat" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Room Chat</h2>
+        <button class="btn icon-only" data-close="modalChat">✕</button>
+      </div>
+      <div id="chatLog" style="height:260px; overflow-y:auto; background:rgba(2,6,23,0.6); border-radius:10px; padding:8px 10px; margin-bottom:10px;"></div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="chatInput" class="text-input" maxlength="120" placeholder="Say something..." autocomplete="off" style="flex:1;" />
+        <button id="chatSend" class="btn primary">Send</button>
+      </div>
+    </div>
+  </div>
   <div id="modalOnline" class="modal-backdrop hidden">
     <div class="modal">
       <div class="modal-header">
@@ -1159,7 +1188,7 @@
     <div class="modal">
       <div class="modal-header">
         <div style="display:flex; align-items:center; gap:8px;">
-          <h2>Settings</h2>
+          <h2 data-i18n="settingsTitle">Settings</h2>
           <span id="deviceBadge" class="device-pill">PC</span>
         </div>
         <button class="btn icon-only" data-close="modalSettings">✕</button>
@@ -1221,7 +1250,23 @@
         <button id="btnResetKeys" class="btn">Reset Keybinds</button>
       </div>
 
+      <span class="field-label" data-i18n="account">Account</span>
+      <div class="setting-row">
+        <span id="accountText">Not signed in</span>
+        <button id="accountBtn" class="btn">Sign in</button>
+      </div>
+
       <span class="field-label">Display</span>
+      <div class="setting-row">
+        <span data-i18n="language">Language</span>
+        <select id="setLang">
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+          <option value="ar">العربية</option>
+          <option value="es">Español</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </div>
       <div class="setting-row">
         <span>Background</span>
         <select id="setTheme">
@@ -1290,12 +1335,28 @@
   <!-- Lava Run Score -->
   <div id="modalRunOver" class="modal-backdrop hidden">
     <div class="modal" style="max-width:320px; text-align:center;">
-      <h2 style="margin:4px 0 6px; font-size:22px; color:#fca5a5;">The lava got you!</h2>
+      <h2 style="margin:4px 0 6px; font-size:22px; color:#fca5a5;"><span data-i18n="lavaGot">The lava got you!</span></h2>
       <div id="runScore" style="font-size:44px; font-weight:900; color:#fde68a;">0m</div>
       <p id="runDetails" style="margin:4px 0 16px; color:var(--muted); font-size:13.5px;"></p>
       <div class="row-actions" style="justify-content:center;">
-        <button id="btnRunAgain" class="btn primary">Run Again</button>
-        <button id="btnRunHome" class="btn">Home</button>
+        <button id="btnRunAgain" class="btn primary" data-i18n="runAgain">Run Again</button>
+        <button id="btnRunHome" class="btn" data-i18n="home">Home</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lava Run difficulty picker -->
+  <div id="modalRunDiff" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:300px; text-align:center;">
+      <div class="modal-header">
+        <h2 data-i18n="lavaTitle">Lava Run</h2>
+        <button class="btn icon-only" data-close="modalRunDiff">✕</button>
+      </div>
+      <p style="margin:0 0 14px; color:var(--muted); font-size:13.5px;"><span data-i18n="pick">Pick a difficulty to start</span></p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn run-diff-start" data-diff="easy" style="justify-content:center;"><span data-i18n="easyFull">Easy · slower lava, fewer hazards</span></button>
+        <button class="btn run-diff-start" data-diff="medium" style="justify-content:center;"><span data-i18n="mediumFull">Medium · the classic run</span></button>
+        <button class="btn run-diff-start" data-diff="hard" style="justify-content:center;"><span data-i18n="hardFull">Hard · faster lava, more spikes</span></button>
       </div>
     </div>
   </div>
@@ -1337,6 +1398,17 @@
     }
   };
 
+  // --- Languages: English, French, Arabic, Spanish, German ---
+  const I18N = {"en": {"infinite": "Infinite", "tutorial": "Tutorial", "customize": "Customize", "buildPlay": "Build & Play", "settings": "Settings", "friends": "👥 Play with Friends", "builds": "Builds", "download": "Download", "run": "Run", "lavaRun": "🔥 Lava Run", "lavaTitle": "Lava Run", "pick": "Pick a difficulty to start", "easyFull": "Easy · slower lava, fewer hazards", "mediumFull": "Medium · the classic run", "hardFull": "Hard · faster lava, more spikes", "lavaGot": "The lava got you!", "runAgain": "Run Again", "home": "Home", "loading": "Loading", "goingHome": "Going home", "settingsTitle": "Settings", "language": "Language", "account": "Account", "notSignedIn": "Not signed in", "signedInAs": "Signed in as", "signIn": "Sign in with Google", "signOut": "Sign out", "best": "Best"}, "fr": {"infinite": "Infini", "tutorial": "Tutoriel", "customize": "Personnaliser", "buildPlay": "Construire & Jouer", "settings": "Paramètres", "friends": "👥 Jouer avec des amis", "builds": "Créations", "download": "Télécharger", "run": "Lava", "lavaRun": "🔥 Lava Run", "lavaTitle": "Lava Run", "pick": "Choisis une difficulté", "easyFull": "Facile · lave lente, moins de dangers", "mediumFull": "Moyen · la course classique", "hardFull": "Difficile · lave rapide, plus de pics", "lavaGot": "La lave t'a eu !", "runAgain": "Rejouer", "home": "Accueil", "loading": "Chargement", "goingHome": "Retour à l'accueil", "settingsTitle": "Paramètres", "language": "Langue", "account": "Compte", "notSignedIn": "Non connecté", "signedInAs": "Connecté en tant que", "signIn": "Se connecter avec Google", "signOut": "Se déconnecter", "best": "Record"}, "ar": {"infinite": "لا نهائي", "tutorial": "الدروس", "customize": "تخصيص", "buildPlay": "بناء واللعب", "settings": "الإعدادات", "friends": "👥 العب مع الأصدقاء", "builds": "التصاميم", "download": "تحميل", "run": "الحمم", "lavaRun": "🔥 سباق الحمم", "lavaTitle": "سباق الحمم", "pick": "اختر الصعوبة للبدء", "easyFull": "سهل · حمم أبطأ، عوائق أقل", "mediumFull": "متوسط · السباق الكلاسيكي", "hardFull": "صعب · حمم أسرع، شوك أكثر", "lavaGot": "أمسكتك الحمم!", "runAgain": "أعد اللعب", "home": "الرئيسية", "loading": "جاري التحميل", "goingHome": "العودة للرئيسية", "settingsTitle": "الإعدادات", "language": "اللغة", "account": "الحساب", "notSignedIn": "غير مسجل الدخول", "signedInAs": "مسجل الدخول باسم", "signIn": "الدخول بحساب Google", "signOut": "تسجيل الخروج", "best": "الأفضل"}, "es": {"infinite": "Infinito", "tutorial": "Tutorial", "customize": "Personalizar", "buildPlay": "Crear y jugar", "settings": "Ajustes", "friends": "👥 Jugar con amigos", "builds": "Creaciones", "download": "Descargar", "run": "Lava", "lavaRun": "🔥 Lava Run", "lavaTitle": "Lava Run", "pick": "Elige la dificultad", "easyFull": "Fácil · lava lenta, menos peligros", "mediumFull": "Medio · la carrera clásica", "hardFull": "Difícil · lava rápida, más pinchos", "lavaGot": "¡La lava te atrapó!", "runAgain": "Jugar otra vez", "home": "Inicio", "loading": "Cargando", "goingHome": "Volviendo al inicio", "settingsTitle": "Ajustes", "language": "Idioma", "account": "Cuenta", "notSignedIn": "No has iniciado sesión", "signedInAs": "Sesión iniciada como", "signIn": "Iniciar sesión con Google", "signOut": "Cerrar sesión", "best": "Mejor"}, "de": {"infinite": "Endlos", "tutorial": "Tutorial", "customize": "Anpassen", "buildPlay": "Bauen & Spielen", "settings": "Einstellungen", "friends": "👥 Mit Freunden spielen", "builds": "Bauwerke", "download": "Herunterladen", "run": "Lava", "lavaRun": "🔥 Lava Run", "lavaTitle": "Lava Run", "pick": "Schwierigkeit wählen", "easyFull": "Leicht · langsame Lava, weniger Gefahren", "mediumFull": "Mittel · der klassische Lauf", "hardFull": "Schwer · schnelle Lava, mehr Spitzen", "lavaGot": "Die Lava hat dich!", "runAgain": "Nochmal", "home": "Start", "loading": "Lädt", "goingHome": "Zurück zum Start", "settingsTitle": "Einstellungen", "language": "Sprache", "account": "Konto", "notSignedIn": "Nicht angemeldet", "signedInAs": "Angemeldet als", "signIn": "Mit Google anmelden", "signOut": "Abmelden", "best": "Bestwert"}};
+  const LANG_NAMES = { en: 'English', fr: 'Français', ar: 'العربية', es: 'Español', de: 'Deutsch' };
+  function t(k) { const d = I18N[settings.lang] || I18N.en; return d[k] ?? I18N.en[k] ?? k; }
+  function applyLang() {
+    document.documentElement.lang = settings.lang;
+    document.documentElement.dir = settings.lang === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    renderAccount();
+  }
+
   // --- Settings & Sky Themes ---
   const settings = storage.get('hoppy_settings', {
     volume: 95,
@@ -1363,6 +1435,7 @@
   });
   if (!settings.quality) settings.quality = 'medium';
   if (!settings.fps) settings.fps = 60;
+  if (!settings.lang) { const l = (navigator.language || 'en').slice(0, 2); settings.lang = ['fr', 'ar', 'es', 'de'].includes(l) ? l : 'en'; }
   // Low turns off particles and dash trails; Medium and High keep them
   function fxOn() { return settings.particles && settings.quality !== 'low'; }
   const DEFAULT_KEYBINDS = {
@@ -2321,6 +2394,9 @@
   const statSecondaryVal = document.getElementById('statSecondaryVal');
   const dashPip = document.getElementById('dashPip');
   const jumpPip = document.getElementById('jumpPip');
+  function updateAirSlots() {
+    [...jumpPip.children].forEach((el, i) => el.classList.toggle('on', player.bonusJumps > i));
+  }
   const toastEl = document.getElementById('toast');
 
   // --- Game State ---
@@ -2932,6 +3008,7 @@
   function resize() {
     const QUALITY_DPR = { low: 1, medium: 1.5, high: 2 };
     dpr = Math.min(window.devicePixelRatio || 1, QUALITY_DPR[settings.quality] || 1.5);
+    if (window.matchMedia && matchMedia('(pointer: coarse)').matches) dpr = Math.min(dpr, settings.quality === 'high' ? 1.5 : 1.25);
     width = canvas.parentElement.clientWidth;
     height = canvas.parentElement.clientHeight;
     canvas.width = Math.floor(width * dpr);
@@ -3020,6 +3097,7 @@
     respawnPlayer(false, true);
   }
 
+  let lastInfPrune = -1e9;
   function generateInfiniteUntil(targetX) {
     while (infGenX < targetX) {
       const pattern = infRand();
@@ -3116,9 +3194,13 @@
       ? Math.min(Math.floor(player.x / TILE), Math.floor(player.checkpointX / TILE))
       : Math.min(Math.floor(player.x / TILE), Math.floor(player.spawnX / TILE));
     const pruneBefore = safeTileX - 28;
-    for (const key of infTiles.keys()) {
-      const [gx] = parseKey(key);
-      if (gx < pruneBefore) { infTiles.delete(key); mobs.delete(key); }
+    // Walking every tile each frame is slow, so only prune after moving 4+ tiles
+    if (pruneBefore >= lastInfPrune + 4 || pruneBefore < lastInfPrune) {
+      lastInfPrune = pruneBefore;
+      for (const key of infTiles.keys()) {
+        const [gx] = parseKey(key);
+        if (gx < pruneBefore) { infTiles.delete(key); mobs.delete(key); }
+      }
     }
   }
 
@@ -3138,45 +3220,57 @@
   }
 
   // --- Lava Run: endless chase ---
-  const run = { seed: 1, rand: Math.random, genX: 0, y: 10, lava: 0, hold: 0, dist: 0, falls: 0, platforms: [], stood: null, over: false };
-  let bestRun = storage.get('hoppy_best_run', 0);
+  const run = { seed: 1, diff: 'medium', rand: Math.random, genX: 0, y: 10, lava: 0, hold: 0, dist: 0, falls: 0, platforms: [], stood: null, over: false };
+  // Best distance per difficulty (old single number becomes the Medium best)
+  let bestRunAll = storage.get('hoppy_best_run', {});
+  if (typeof bestRunAll !== 'object' || bestRunAll === null) bestRunAll = { medium: Number(bestRunAll) || 0 };
+  const bestFor = d => bestRunAll[d] || 0;
 
   function addPlatform(x0, len, y) {
     for (let x = x0; x < x0 + len; x++) infTiles.set(tileKey(x, y), 'block');
     run.platforms.push({ x0, x1: x0 + len - 1, y });
   }
 
+  // Lava Run difficulty: lava speed, platform spacing, and how many hazards and orbs appear
+  const RUN_DIFFS = {
+    easy:   { base: 140, extra: 80,  rate: 0.4, gap: [2, 3], vary: 1, y: [8, 11],  sw: 0.14, dash: 0.28, jo: 0.40, br: 0.46, spike: 0.10, blob: 0.08, wall: 0.08 },
+    medium: { base: 180, extra: 120, rate: 0.5, gap: [2, 4], vary: 2, y: [7, 12],  sw: 0.12, dash: 0.24, jo: 0.34, br: 0.42, spike: 0.28, blob: 0.12, wall: 0.12 },
+    hard:   { base: 200, extra: 140, rate: 0.6, gap: [2, 5], vary: 3, y: [6, 13],  sw: 0.10, dash: 0.20, jo: 0.32, br: 0.40, spike: 0.40, blob: 0.20, wall: 0.18 }
+  };
+
+  let lastRunPrune = -1e9;
   function generateRunUntil(target) {
     const r = run.rand;
+    const D = RUN_DIFFS[run.diff] || RUN_DIFFS.medium;
     const int = (a, b) => a + Math.floor(r() * (b - a + 1));
     while (run.genX < target) {
       const kind = r();
       const prev = run.y;
-      let y = Math.max(7, Math.min(12, prev + int(-2, 2)));
-      let gap = int(2, 4);
+      let y = Math.max(D.y[0], Math.min(D.y[1], prev + int(-D.vary, D.vary)));
+      let gap = int(D.gap[0], D.gap[1]);
       let len = int(5, 9);
       const x = run.genX;
-      if (kind < 0.12) {            // swing gap
+      if (kind < D.sw) {            // swing gap
         gap = 7; y = prev;
         infTiles.set(tileKey(x + 3, prev - 5), 'anchor');
-      } else if (kind < 0.24) {     // dash crystal gap
+      } else if (kind < D.dash) {   // dash crystal gap
         gap = 8; y = prev;
         infTiles.set(tileKey(x + 4, prev - 2), 'orb');
-      } else if (kind < 0.34) {     // jump orb up to a high ledge
-        gap = 5; y = Math.max(7, prev - 3);
+      } else if (kind < D.jo) {     // jump orb up to a high ledge
+        gap = 5; y = Math.max(D.y[0], prev - 3);
         infTiles.set(tileKey(x + 2, prev - 3), 'jump_orb');
-      } else if (kind < 0.42) {     // crumbling bridge
+      } else if (kind < D.br) {     // crumbling bridge
         const bridge = int(4, 6);
         for (let i = 0; i < bridge; i++) infTiles.set(tileKey(x + 1 + i, prev), 'crumble');
         gap = bridge + 2; y = prev;
       }
       const start = x + gap;
       addPlatform(start, len, y);
-      if (kind >= 0.42 && x > 30) { // obstacles on normal platforms
+      if (kind >= D.br && x > 30) { // obstacles on normal platforms
         const extra = r();
-        if (len >= 7 && extra < 0.28) infTiles.set(tileKey(start + 4, y - 1), 'spike');
-        else if (len >= 7 && extra < 0.4) infTiles.set(tileKey(start + 4, y - 1), 'blob');
-        else if (len >= 6 && extra < 0.52) {
+        if (len >= 7 && extra < D.spike) infTiles.set(tileKey(start + 4, y - 1), 'spike');
+        else if (len >= 7 && extra < D.spike + D.blob) infTiles.set(tileKey(start + 4, y - 1), 'blob');
+        else if (len >= 6 && extra < D.spike + D.blob + D.wall) {
           // low wall to hop over
           infTiles.set(tileKey(start + 3, y - 1), 'wall');
           infTiles.set(tileKey(start + 3, y - 2), 'wall');
@@ -3187,10 +3281,13 @@
     }
     // forget what the lava already swallowed
     const behind = Math.floor(run.lava / TILE) - 6;
-    for (const key of infTiles.keys()) {
-      if (parseKey(key)[0] < behind) { infTiles.delete(key); mobs.delete(key); }
+    if (behind >= lastRunPrune + 4 || behind < lastRunPrune) {
+      lastRunPrune = behind;
+      for (const key of infTiles.keys()) {
+        if (parseKey(key)[0] < behind) { infTiles.delete(key); mobs.delete(key); }
+      }
+      run.platforms = run.platforms.filter(pl => pl.x1 >= behind);
     }
-    run.platforms = run.platforms.filter(pl => pl.x1 >= behind);
   }
 
   function placeOnPlatform(pl, gx) {
@@ -3225,19 +3322,21 @@
     placeOnPlatform(pl, gx);
   }
 
-  function startRun(seed) {
+  function startRun(seed, diff) {
     mode = 'run';
     subMode = 'play';
     run.seed = seed || 1 + Math.floor(Math.random() * 99999);
-    run.rand = makeSeededRand('RUN-' + run.seed);
+    run.rand = makeSeededRand('RUN-' + run.seed + '-' + (diff || settings.runDifficulty || 'medium'));
     infTiles.clear();
     mobs.clear();
     particles.length = rings.length = afterimages.length = 0;
     run.platforms = [];
+    lastRunPrune = -1e9;
     run.lava = -7 * TILE;
     run.hold = 1.5;
     run.dist = run.falls = 0;
     run.over = false;
+    run.diff = diff || settings.runDifficulty || 'medium';
     run.genX = 14;
     run.y = 10;
     addPlatform(-3, 17, 10);
@@ -3268,7 +3367,7 @@
 
   function updateRun(dt) {
     if (run.hold > 0) run.hold -= dt;
-    else run.lava += Math.min(300, 180 + run.dist * 0.5) * dt;
+    else { const D = RUN_DIFFS[run.diff] || RUN_DIFFS.medium; run.lava += (D.base + Math.min(D.extra, run.dist * D.rate)) * dt; }
     // it never falls too far behind
     run.lava = Math.max(run.lava, player.x - 17 * TILE);
 
@@ -3281,7 +3380,7 @@
     }
     generateRunUntil(Math.floor(player.x / TILE) + 45);
     statPrimaryLabel.textContent = 'Dist'; statPrimaryVal.textContent = `${run.dist}m`;
-    statSecondaryLabel.textContent = 'Best'; statSecondaryVal.textContent = `${Math.max(bestRun, run.dist)}m`;
+    statSecondaryLabel.textContent = t('best'); statSecondaryVal.textContent = `${Math.max(bestFor(run.diff), run.dist)}m`;
 
     if (player.x + 6 < run.lava) endRun();
   }
@@ -3289,8 +3388,8 @@
   function endRun() {
     run.over = true;
     levelCleared = true;
-    const record = run.dist > bestRun;
-    if (record) { bestRun = run.dist; storage.set('hoppy_best_run', bestRun); }
+    const record = run.dist > bestFor(run.diff);
+    if (record) { bestRunAll[run.diff] = run.dist; storage.set('hoppy_best_run', bestRunAll); }
     const reward = Math.floor(run.dist / 35);
     if (reward) addShards(reward);
     AudioFX.play('die');
@@ -3298,7 +3397,7 @@
     spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#fb923c', 30, 260, 5);
     document.getElementById('runScore').textContent = `${run.dist}m`;
     document.getElementById('runDetails').textContent =
-      `${record ? 'New record! ' : `Best: ${bestRun}m · `}Falls: ${run.falls} · +${reward} Red Shard${reward === 1 ? '' : 's'}`;
+      `${record ? 'New record! ' : `${t('best')}: ${bestFor(run.diff)}m · `}Falls: ${run.falls} · +${reward} Red Shard${reward === 1 ? '' : 's'}`;
     openModal('modalRunOver');
   }
 
@@ -3621,7 +3720,7 @@
         generateInfiniteUntil(Math.floor(player.x / TILE) + 52);
       }
       dashPip.classList.toggle('empty', !player.canDash);
-      jumpPip.classList.toggle('empty', player.bonusJumps <= 0);
+      updateAirSlots();
       return;
     }
 
@@ -3840,7 +3939,7 @@
     }
 
     dashPip.classList.toggle('empty', !player.canDash);
-    jumpPip.classList.toggle('empty', player.bonusJumps <= 0);
+    updateAirSlots();
   }
 
   function resolveCollisionsX() {
@@ -3979,7 +4078,7 @@
           const jx = gx * TILE + TILE / 2;
           const jy = gy * TILE + TILE / 2;
           if (Math.hypot(px - jx, py - jy) < 28) {
-            player.bonusJumps = Math.max(player.bonusJumps, 1);
+            player.bonusJumps = Math.min(2, player.bonusJumps + 1);
             jumpOrbRespawns.set(k, 2.2);
             AudioFX.play('jump_orb');
             spawnParticles(jx, jy, '#a855f7', 12, 165, 4);
@@ -5397,6 +5496,7 @@
       customization, globalTime, player.vy, player.grounded, player.runCycle, 1, slashPose(localSlash)
     );
 
+    drawBubble('me', player.x - cam.x + player.w / 2, player.y - cam.y - 14);
     drawFriends();
     drawSlash();
     drawLava();
@@ -5478,9 +5578,22 @@
   }
 
   // --- Main Loop ---
+  // The top bar shows only the mode you are playing, with its name
+  let shownMode = '';
+  function refreshModeBar() {
+    if (shownMode === mode) return;
+    shownMode = mode;
+    const buttons = { infinite: btnModeInfinite, levels: btnModeLevels, run: btnModeRun, custom: btnModeCustom };
+    for (const k in buttons) {
+      const on = k === mode;
+      buttons[k].style.display = on ? '' : 'none';
+      buttons[k].classList.toggle('active', on);
+    }
+  }
   let lastDrawAt = 0;
   function loop(now) {
     requestAnimationFrame(loop);
+    refreshModeBar();
     if (lastDrawAt && now - lastDrawAt < 1000 / (settings.fps || 60) - 2) return;
     lastDrawAt = now;
     if (!lastTime) lastTime = now;
@@ -5615,6 +5728,11 @@
       return;
     }
     if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+    if (e.code === 'Enter' && !e.repeat && !onHomeScreen && !document.querySelector('.modal-backdrop:not(.hidden)')) {
+      e.preventDefault();
+      document.getElementById('btnChat').click();
+      return;
+    }
 
     if (subMode === 'build') {
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
@@ -5645,7 +5763,7 @@
       slashQueued = true;
     }
     if (matchesKey(e, kb.restart)) {
-      if (mode === 'run') startRun(net.isGuest() ? run.seed : 0);
+      if (mode === 'run') startRun(net.isGuest() ? run.seed : 0, net.isGuest() ? run.diff : undefined);
       else respawnPlayer(false);
     }
     if (e.code === 'KeyE' && mode === 'custom') {
@@ -5677,15 +5795,18 @@
     el.addEventListener('pointercancel', end);
     el.addEventListener('pointerleave', end);
   }
-  // Joystick: push sideways to move
+  // Joystick: push sideways to move.
+  // Touch fingers are tracked by touch identifier, so other fingers (jump, dash, slash)
+  // never reset it. Mouse still uses pointer events.
   const stickEl = document.getElementById('touchStick');
   const stickKnob = document.getElementById('stickKnob');
-  let stickPointer = null;
-  function moveStick(e) {
+  let stickTouchId = null;
+  let stickMouse = false;
+  function moveStick(x, y) {
     const r = stickEl.getBoundingClientRect();
     const max = r.width * 0.32;
-    let dx = e.clientX - (r.left + r.width / 2);
-    let dy = e.clientY - (r.top + r.height / 2);
+    let dx = x - (r.left + r.width / 2);
+    let dy = y - (r.top + r.height / 2);
     const d = Math.hypot(dx, dy);
     if (d > max) { dx *= max / d; dy *= max / d; }
     const zoom = r.width / stickEl.offsetWidth || 1;
@@ -5694,28 +5815,54 @@
     keys.right = dx > max * 0.28;
     keys.down = dy > max * 0.5;
   }
-  function releaseStick(e) {
-    if (e.pointerId !== stickPointer) return;
-    e.stopPropagation();
-    stickPointer = null;
+  function resetStick() {
     keys.left = keys.right = keys.down = false;
     stickKnob.style.transform = '';
     stickEl.classList.remove('pressed');
   }
+  window.addEventListener('touchstart', e => {
+    if (editingLayout || stickTouchId !== null) return;
+    for (const t of e.changedTouches) {
+      if (!stickEl.contains(t.target)) continue;
+      e.preventDefault();
+      e.stopPropagation();
+      AudioFX.init();
+      stickTouchId = t.identifier;
+      stickEl.classList.add('pressed');
+      moveStick(t.clientX, t.clientY);
+      return;
+    }
+  }, { passive: false });
+  window.addEventListener('touchmove', e => {
+    if (stickTouchId === null) return;
+    for (const t of e.touches) if (t.identifier === stickTouchId) { moveStick(t.clientX, t.clientY); return; }
+  }, { passive: true });
+  const stickTouchEnd = e => {
+    if (stickTouchId === null) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === stickTouchId) { stickTouchId = null; resetStick(); return; }
+    }
+  };
+  window.addEventListener('touchend', stickTouchEnd);
+  window.addEventListener('touchcancel', stickTouchEnd);
   stickEl.addEventListener('pointerdown', e => {
-    if (editingLayout || stickPointer !== null) return;
+    if (e.pointerType === 'touch' || editingLayout || stickMouse) return;
     e.preventDefault();
     e.stopPropagation();
     AudioFX.init();
-    stickPointer = e.pointerId;
+    stickMouse = true;
     stickEl.setPointerCapture(e.pointerId);
     stickEl.classList.add('pressed');
-    moveStick(e);
+    moveStick(e.clientX, e.clientY);
   });
-  stickEl.addEventListener('pointermove', e => { if (e.pointerId === stickPointer) moveStick(e); });
-  stickEl.addEventListener('pointerup', releaseStick);
-  stickEl.addEventListener('pointercancel', releaseStick);
-  stickEl.addEventListener('lostpointercapture', releaseStick);
+  stickEl.addEventListener('pointermove', e => { if (stickMouse && e.pointerType !== 'touch') moveStick(e.clientX, e.clientY); });
+  const releaseMouseStick = e => {
+    if (!stickMouse || e.pointerType === 'touch') return;
+    stickMouse = false;
+    resetStick();
+  };
+  stickEl.addEventListener('pointerup', releaseMouseStick);
+  stickEl.addEventListener('pointercancel', releaseMouseStick);
   bindTouch('touchJump',
     () => { if (!keys.jump) { keys.jump = true; jumpJustPressed = true; } },
     () => { if (keys.jump) { keys.jump = false; jumpJustReleased = true; } }
@@ -6035,9 +6182,20 @@
     bd.addEventListener('click', e => { if (e.target === bd) bd.classList.add('hidden'); });
   });
 
-  const playRun = () => { AudioFX.init(); startRun(net.isGuest() ? run.seed : 0); };
+  const playRun = () => { AudioFX.init(); startRun(net.isGuest() ? run.seed : 0, net.isGuest() ? run.diff : undefined); };
   document.getElementById('btnModeRun').addEventListener('click', playRun);
-  document.getElementById('homeRunBtn').addEventListener('click', playRun);
+  // Lava Run: tapping it (home or topbar) opens the difficulty picker
+  const openRunPicker = () => { AudioFX.init(); openModal('modalRunDiff'); };
+  document.getElementById('homeRunBtn').addEventListener('click', openRunPicker);
+  document.getElementById('btnModeRun').addEventListener('click', openRunPicker);
+  document.querySelectorAll('.run-diff-start').forEach(b => b.addEventListener('click', () => {
+    settings.runDifficulty = b.dataset.diff;
+    saveSettings();
+    closeModal('modalRunDiff');
+    showLoadingScreen();
+    playRun();
+  }));
+  if (!['easy', 'medium', 'hard'].includes(settings.runDifficulty)) settings.runDifficulty = 'medium';
   document.getElementById('btnRunAgain').addEventListener('click', playRun);
   document.getElementById('btnRunHome').addEventListener('click', () => { closeModal('modalRunOver'); showLoadingScreen(1100, -1); showHome(); });
   btnModeInfinite.addEventListener('click', () => { AudioFX.init(); setMode('infinite'); });
@@ -6050,7 +6208,7 @@
   btnRestart.addEventListener('click', () => {
     AudioFX.init();
     if (mode === 'infinite') resetInfiniteWorld();
-    else if (mode === 'run') startRun(net.isGuest() ? run.seed : 0);
+    else if (mode === 'run') startRun(net.isGuest() ? run.seed : 0, net.isGuest() ? run.diff : undefined);
     else respawnPlayer(false, true);
   });
   btnMute.addEventListener('click', () => {
@@ -6795,7 +6953,7 @@
     const d = Math.min(window.devicePixelRatio || 1, 2);
     loadCanvas.width = Math.floor(w * d);
     loadCanvas.height = Math.floor(h * d);
-    const label = dir > 0 ? 'Loading' : 'Going home';
+    const label = dir > 0 ? t('loading') : t('goingHome');
     const t0 = performance.now();
     const frame = now => {
       const t = Math.max(0, (now - t0) / 1000);
@@ -6803,7 +6961,7 @@
       lctx.setTransform(d, 0, 0, d, 0, 0);
       lctx.fillStyle = '#000000';
       lctx.fillRect(0, 0, w, h);
-      // the runner, small, alone in the middle, running in place
+      // the runner, small and alone in the middle: runs right going in, left going home
       drawCharacter(lctx, w / 2, h / 2 - 10, dir, 0.85, 0.85, customization, t, 0, true, t * 13, 1);
       lctx.fillStyle = '#e2e8f0';
       lctx.font = '600 14px sans-serif';
@@ -6818,7 +6976,7 @@
     };
     loadRaf = requestAnimationFrame(frame);
   }
-  ['homePlayBtn', 'homeRunBtn', 'homeBuildBtn'].forEach(id =>
+  ['homePlayBtn', 'homeBuildBtn'].forEach(id =>
     document.getElementById(id).addEventListener('click', () => showLoadingScreen()));
   document.getElementById('modalLevels').addEventListener('click', e => {
     if (e.target.closest('button') && !e.target.closest('[data-close]')) showLoadingScreen();
@@ -6907,6 +7065,7 @@
   setSwapHands.checked = !!settings.swapHands;
   setTouchMode.value = settings.touchMode;
   setTheme.value = settings.theme;
+  document.getElementById('setLang').value = settings.lang;
   document.getElementById('setQuality').value = settings.quality;
   document.getElementById('setFps').value = String(settings.fps);
   setParticles.checked = !!settings.particles;
@@ -6929,6 +7088,7 @@
   setSwapHands.addEventListener('change', e => { settings.swapHands = e.target.checked; saveSettings(); });
   setTouchMode.addEventListener('change', e => { settings.touchMode = e.target.value; saveSettings(); });
   setTheme.addEventListener('change', e => { settings.theme = e.target.value; saveSettings(); });
+  document.getElementById('setLang').addEventListener('change', e => { settings.lang = e.target.value; saveSettings(); applyLang(); });
   document.getElementById('setQuality').addEventListener('change', e => { settings.quality = e.target.value; saveSettings(); resize(); });
   document.getElementById('setFps').addEventListener('change', e => { settings.fps = Number(e.target.value); saveSettings(); });
   setParticles.addEventListener('change', e => { settings.particles = e.target.checked; saveSettings(); });
@@ -6952,6 +7112,52 @@
   document.getElementById('btnLoadCode').addEventListener('click', hideHome);
 
   // --- Online multiplayer (peer to peer, room codes) ---
+  // Chat speech bubbles above players: key = player name ('me' for yourself)
+  const chatBubbles = new Map();
+  function setBubble(key, text) { chatBubbles.set(key, { text, until: performance.now() + 6000 }); }
+  function wrapChat(text, max) {
+    const out = []; let line = '';
+    for (const word of text.split(' ')) {
+      const next = line ? line + ' ' + word : word;
+      if (next.length > max && line) { out.push(line); line = word; } else line = next;
+    }
+    if (line) out.push(line);
+    return out;
+  }
+  function drawBubble(key, x, tailY) {
+    const b = chatBubbles.get(key);
+    if (!b) return;
+    const left = b.until - performance.now();
+    if (left <= 0) { chatBubbles.delete(key); return; }
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, left / 900);
+    ctx.font = '600 13px sans-serif';
+    const lines = wrapChat(b.text, 24);
+    const lineH = 17;
+    const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 18;
+    const h = lines.length * lineH + 10;
+    const bottom = tailY - 8;
+    const top = bottom - h;
+    const left0 = x - w / 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    ctx.strokeStyle = 'rgba(2,6,23,0.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(left0 + 8, top);
+    ctx.arcTo(left0 + w, top, left0 + w, bottom, 8);
+    ctx.arcTo(left0 + w, bottom, left0, bottom, 8);
+    ctx.lineTo(x + 5, bottom); ctx.lineTo(x, tailY); ctx.lineTo(x - 5, bottom);
+    ctx.arcTo(left0, bottom, left0, top, 8);
+    ctx.arcTo(left0, top, left0 + w, top, 8);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    lines.forEach((l, i) => ctx.fillText(l, x, top + 5 + i * lineH));
+    ctx.restore();
+  }
+
   const net = (() => {
     const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
     const PREFIX = 'hoppy-room-';
@@ -6987,13 +7193,13 @@
     function currentWorld() {
       if (mode === 'infinite') return { mode, seed: currentInfSeed };
       if (mode === 'levels') return { mode, idx: currentLevelIdx };
-      if (mode === 'run') return { mode, seed: run.seed };
+      if (mode === 'run') return { mode, seed: run.seed, diff: run.diff };
       return { mode: 'custom', name: currentBuildName, tiles: Object.fromEntries(customTiles), meta: Object.fromEntries(customMeta) };
     }
     function keyOf(w) {
       if (w.mode === 'infinite') return 'i:' + w.seed;
       if (w.mode === 'levels') return 'l:' + w.idx;
-      if (w.mode === 'run') return 'r:' + w.seed;
+      if (w.mode === 'run') return 'r:' + w.seed + ':' + w.diff;
       return 'b:' + hash(JSON.stringify([w.tiles, w.meta]));
     }
 
@@ -7004,7 +7210,7 @@
         currentInfSeed = normalizeSeed(String(w.seed));
         setMode('infinite');
       } else if (w.mode === 'run') {
-        startRun(num(w.seed, 1));
+        startRun(num(w.seed, 1), w.diff);
       } else if (w.mode === 'levels' && LEVELS[w.idx]) {
         startLevel(w.idx);
       } else if (w.mode === 'custom') {
@@ -7094,6 +7300,46 @@
       broadcast(msg);
     }
 
+    // --- Room chat ---
+    function addChatLine(name, text, mine) {
+      const log = $('chatLog');
+      const row = document.createElement('div');
+      row.style.cssText = 'margin:4px 0; font-size:14px; line-height:1.35; word-break:break-word;';
+      const who = document.createElement('b');
+      who.textContent = (mine ? 'You' : name) + ': ';
+      who.style.color = mine ? '#fde68a' : '#a7f3d0';
+      row.appendChild(who);
+      row.appendChild(document.createTextNode(text));
+      log.appendChild(row);
+      while (log.childElementCount > 80) log.firstElementChild.remove();
+      log.scrollTop = log.scrollHeight;
+      if (!mine && $('modalChat').classList.contains('hidden')) showToast(`${name}: ${text}`);
+    }
+    function sendChat() {
+      const input = $('chatInput');
+      const text = input.value.trim().slice(0, 120);
+      if (!text || !code) return;
+      input.value = '';
+      const name = myName();
+      addChatLine(name, text, true);
+      setBubble('me', text);
+      const msg = { t: 'chat', name, text };
+      if (hosting) broadcast(msg);
+      else if (hostConn) send(hostConn, msg);
+    }
+    $('chatSend').addEventListener('click', sendChat);
+    $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } });
+    $('btnChat').addEventListener('click', () => {
+      AudioFX.init();
+      if (!code) {
+        showToast('Create or join a room first to chat');
+        openModal('modalOnline');
+        return;
+      }
+      openModal('modalChat');
+      setTimeout(() => $('chatInput').focus(), 50);
+    });
+
     function showRoom(inRoom) {
       $('mpLobby').style.display = inRoom ? 'none' : '';
       $('mpRoom').style.display = inRoom ? '' : 'none';
@@ -7116,6 +7362,7 @@
         if (mode === 'custom') { btnTogglePlayEdit.style.display = 'inline-flex'; respawnPlayer(false, true); }
       }
       showRoom(false);
+      $('chatLog').textContent = '';
       status(msg || 'You left the room.');
     }
 
@@ -7141,6 +7388,14 @@
           applyWorld(m.w);
         } else if (m.t === 'gone' && !hosting) {
           removeFriend(String(m.id));
+        } else if (m.t === 'chat') {
+          const name = String(m.name || 'Friend').slice(0, 12);
+          const text = String(m.text || '').slice(0, 120);
+          if (!text) return;
+          addChatLine(name, text, false);
+          setBubble(name, text);
+          // the host passes messages on to the other players
+          if (hosting) broadcast({ t: 'chat', name, text }, conn);
         }
       });
       const closed = () => {
@@ -7155,15 +7410,16 @@
     async function start(asHost, joinCode) {
       if (peer) return;
       status('Connecting...');
-      try { await loadLib(); } catch { status('No internet. Connect and try again.'); return; }
+      try { await loadLib(); } catch { status('The online service could not load. Check your internet, or switch network.'); return; }
       if (peer) return;
       hosting = asHost;
       const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
       code = asHost ? Array.from({ length: 5 }, () => letters[Math.floor(Math.random() * letters.length)]).join('') : joinCode;
       const mine = asHost ? new window.Peer(PREFIX + code, SERVER) : new window.Peer(SERVER);
       peer = mine;
+      let lastErr = '';
       const timeout = setTimeout(() => {
-        if (peer === mine && !conns.size && !(hosting && mine.open)) leave('Could not connect. Try again, or try other Wi-Fi.');
+        if (peer === mine && !conns.size && !(hosting && mine.open)) leave(`Could not reach the room server${lastErr ? ` (${lastErr})` : ''}. Try again, or switch to another network.`);
       }, 15000);
       mine.on('open', () => {
         if (peer !== mine) return;
@@ -7184,6 +7440,7 @@
       });
       mine.on('error', err => {
         if (peer !== mine) return;
+        lastErr = err.type;
         if (err.type === 'peer-unavailable') leave('No room with that code.');
         else if (!conns.size) leave(`Connection problem (${err.type}).`);
       });
@@ -7207,7 +7464,7 @@
       $(id).addEventListener('click', () => { AudioFX.init(); openModal('modalOnline'); });
     }
 
-    return { friends, isGuest: () => !!code && !hosting, world: () => worldKeyNow };
+    return { friends, isOpen: () => !!code, isGuest: () => !!code && !hosting, world: () => worldKeyNow };
   })();
 
   function drawFriends() {
@@ -7234,10 +7491,56 @@
       ctx.fillStyle = '#a7f3d0';
       ctx.fillText(f.name, cx, cy - 40);
       ctx.restore();
+      drawBubble(f.name, cx, cy - 58);
     }
   }
 
   // --- Init ---
+  // --- Google sign-in: uses the Google accounts already signed in to Chrome ---
+  // Paste your Google "Web client" ID here (from Google Cloud Console) to turn this on.
+  const GOOGLE_CLIENT_ID = 'PASTE_YOUR_GOOGLE_CLIENT_ID_HERE';
+  function renderAccount() {
+    const acc = storage.get('hoppy_account', null);
+    const txt = document.getElementById('accountText');
+    const btn = document.getElementById('accountBtn');
+    if (!txt || !btn) return;
+    txt.textContent = acc ? `${t('signedInAs')} ${acc.name}` : t('notSignedIn');
+    btn.textContent = acc ? t('signOut') : t('signIn');
+  }
+  function onGoogleCredential(resp) {
+    try {
+      const b64 = resp.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const payload = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      storage.set('hoppy_account', { name: payload.given_name || payload.name || 'Player', sub: payload.sub });
+      renderAccount();
+      showToast('Signed in');
+    } catch (e) {
+      showToast('Sign-in failed. Try again.');
+    }
+  }
+  function loadGoogleLib() {
+    return new Promise((ok, fail) => {
+      if (window.google && google.accounts && google.accounts.id) return ok();
+      const sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client';
+      sc.async = true;
+      sc.onload = () => ok();
+      sc.onerror = fail;
+      document.head.appendChild(sc);
+    });
+  }
+  document.getElementById('accountBtn').addEventListener('click', async () => {
+    if (storage.get('hoppy_account', null)) { storage.set('hoppy_account', null); renderAccount(); return; }
+    if (GOOGLE_CLIENT_ID.startsWith('PASTE')) { showToast('Google sign-in needs a Client ID first'); return; }
+    try {
+      await loadGoogleLib();
+      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential });
+      google.accounts.id.prompt();
+    } catch (e) {
+      showToast('Could not reach Google');
+    }
+  });
+
   window.onload = () => {
     resize();
     loadBuildData(draft || PRESET_BUILDS[0]);
@@ -7245,6 +7548,7 @@
     applyTouchSettings();
     updateShardsUI();
     refreshKeybindUI();
+    applyLang();
     showHome();
     requestAnimationFrame(loop);
   };
