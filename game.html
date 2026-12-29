@@ -948,6 +948,7 @@
     <button class="tool-btn" data-tool="spike"><span class="tool-swatch" style="background:#f43f5e;"></span>Spike</button>
     <button class="tool-btn" data-tool="saw_h"><span class="tool-swatch" style="background:#cbd5e1; border-radius:50%;"></span>Saw ↔</button>
     <button class="tool-btn" data-tool="saw_v"><span class="tool-swatch" style="background:#cbd5e1; border-radius:50%;"></span>Saw ↕</button>
+    <button class="tool-btn" data-tool="pusher"><span class="tool-swatch" style="background:#2563eb;"></span>Blue Pusher</button>
     <button class="tool-btn" data-tool="blob"><span class="tool-swatch" style="background:#05070d; border-color:#94a3b8; border-radius:6px 6px 2px 2px;"></span>Blob</button>
     <button class="tool-btn" data-tool="orb"><span class="tool-swatch" style="background:#38bdf8; border-radius:50%;"></span>Dash Orb</button>
     <button class="tool-btn" data-tool="anchor"><span class="tool-swatch" style="background:radial-gradient(circle, #fff 30%, #f43f5e 38%); border-radius:50%;"></span>Swing Orb</button>
@@ -972,6 +973,9 @@
     <button id="btnSawSize" class="tool-btn">Saw Size M</button>
     <button id="btnSawRange" class="tool-btn">Range 3</button>
     <button id="btnSawSpeed" class="tool-btn">Speed 1×</button>
+    <button id="btnMoveDir" class="tool-btn" style="display:none;">Dir →</button>
+    <button id="btnMoveSpeed" class="tool-btn" style="display:none;">Speed Med</button>
+    <button id="btnSpin" class="tool-btn" style="display:none;">Spin ↻</button>
   </div>
 
   <!-- Touch Controls -->
@@ -1057,6 +1061,10 @@
 
       <span class="field-label">Dash Trail</span>
       <div class="chip-grid" id="trailChips"></div>
+
+      <span class="field-label">Dash Trail Style</span>
+      <div class="chip-grid" id="trailStyleChips"></div>
+
 
       <div class="row-actions" style="justify-content:flex-end; margin-top:16px;">
         <button class="btn primary" data-close="modalCustomize">Done</button>
@@ -1353,6 +1361,10 @@
         <button class="btn icon-only" data-close="modalRunDiff">✕</button>
       </div>
       <p style="margin:0 0 14px; color:var(--muted); font-size:13.5px;"><span data-i18n="pick">Pick a difficulty to start</span></p>
+      <div style="display:flex; gap:8px; justify-content:center; margin-bottom:12px;">
+        <button class="btn run-style-pick" data-style="run" style="flex:1; justify-content:center;">➡ Run</button>
+        <button class="btn run-style-pick" data-style="climb" style="flex:1; justify-content:center;">⬆ Climb</button>
+      </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
         <button class="btn run-diff-start" data-diff="easy" style="justify-content:center;"><span data-i18n="easyFull">Easy · slower lava, fewer hazards</span></button>
         <button class="btn run-diff-start" data-diff="medium" style="justify-content:center;"><span data-i18n="mediumFull">Medium · the classic run</span></button>
@@ -1807,7 +1819,7 @@
       this.musicBus.gain.value = this.musicVolume;
       this.musicEcho.gain.value = this.musicVolume;
       this.nextNoteTime = this.ctx.currentTime + 0.08;
-      this.musicTimer = setInterval(() => this.scheduleMusic(), 30);
+      this.musicTimer = setInterval(() => this.scheduleMusic(), 60);
     },
     scheduleMusic() {
       if (this.muted || !this.musicOn || !this.ctx || this.ctx.state !== 'running') return;
@@ -1815,7 +1827,7 @@
       this.musicEcho.gain.value = this.musicVolume;
       const stepLen = 60 / (this.track === 'home' ? 92 : 116) / 4;
       if (this.nextNoteTime < this.ctx.currentTime) this.nextNoteTime = this.ctx.currentTime + 0.05;
-      while (this.nextNoteTime < this.ctx.currentTime + 0.15) {
+      while (this.nextNoteTime < this.ctx.currentTime + 0.3) {
         this.musicNote(this.musicStep++, this.nextNoteTime, stepLen);
         this.nextNoteTime += stepLen;
       }
@@ -2100,6 +2112,7 @@
   });
   if (!customization.aura) customization.aura = 'none';
   if (!customization.trail) customization.trail = 'auto';
+  if (!customization.trailStyle) customization.trailStyle = 'line';
   // Shared palette for the aura and the dash trail (aura cost, trail cost)
   const PALETTE = [
     { id: 'gold', label: 'Gold', rgb: '253, 224, 71', aura: 45, trail: 30 },
@@ -2139,6 +2152,17 @@
   function trailRGB() {
     if (!customization.trail || customization.trail === 'auto') return auraRGB();
     return rgbFor(customization.trail);
+  }
+  function hexToRgb(hex) {
+    const n = parseInt(String(hex).replace('#', ''), 16);
+    return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+  }
+  const RAINBOW_RGB = ['248, 113, 113', '253, 224, 71', '74, 222, 128', '56, 189, 248', '167, 139, 250'];
+  // Colour for the aura-line trail: the trail colour, else the aura colour, else the fallback
+  function trailLineRGB(hex, i) {
+    const rgb = trailRGB();
+    if (rgb === 'rainbow') return RAINBOW_RGB[i % RAINBOW_RGB.length];
+    return rgb || hexToRgb(hex);
   }
 
   // --- Tile & Physics Constants ---
@@ -2439,7 +2463,7 @@
   const undoStack = [];
   const redoStack = [];
   let selectedKey = null;
-  const brush = { size: 1, box: false, r: 0, d: 1, s: 1, g: 3, v: 1 };
+  const brush = { size: 1, box: false, r: 0, d: 1, s: 1, g: 3, v: 1, md: 0, ms: 2, rc: 1 };
   let boxStartTile = null;
 
   // Player state
@@ -2474,6 +2498,7 @@
   // Particles & Afterimages
   const particles = [];
   const afterimages = [];
+  const auraTrail = [];
 
   // Polished FX: shockwave rings + trail timer
   const rings = [];
@@ -2574,8 +2599,44 @@
     ctx.restore();
   }
 
+  // Aura-style trail: one smooth path drawn in soft glow layers (no segment seams or hard edges)
+  function drawAuraTrail() {
+    const n = auraTrail.length;
+    if (n < 2) return;
+    let fade = 0;
+    for (const p of auraTrail) fade += p.life / p.maxLife;
+    fade /= n;
+    const rgb = auraTrail[n - 1].rgb;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const pathOf = () => {
+      ctx.beginPath();
+      auraTrail.forEach((p, i) => {
+        const x = p.x - cam.x, y = p.y - cam.y;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+    };
+    for (const [w, a] of [[34, 0.04], [24, 0.06], [16, 0.1], [10, 0.16], [5, 0.26]]) {
+      ctx.strokeStyle = `rgba(${rgb}, ${a * fade * 1.4})`;
+      ctx.lineWidth = w;
+      pathOf();
+      ctx.stroke();
+    }
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 * fade})`;
+    ctx.lineWidth = 2;
+    pathOf();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function addAfterimage(color, life = 0.26) {
     if (!fxOn() || !settings.trail) return;
+    if (customization.trailStyle !== 'frames') {
+      auraTrail.push({ x: player.x + player.w / 2, y: player.y + player.h / 2, rgb: trailLineRGB(color, auraTrail.length), life, maxLife: life });
+      if (auraTrail.length > 80) auraTrail.shift();
+      return;
+    }
     const img = document.createElement('canvas');
     img.width = img.height = 120 * dpr;
     const g = img.getContext('2d');
@@ -2617,6 +2678,229 @@
   let dashJustPressed = false;
 
   // --- Saws & Blobs ---
+  // --- Orbs: a yellow Move or Spin orb placed on a block or hazard makes it move or spin.
+  // The blue pusher is its own block: a moving block that touches it gets pushed along its arrow. ---
+  const DIRS8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  const DIR_GLYPHS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+  const DIR_NAMES = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
+  const SPEED_NAMES = ['Slow', 'Med', 'Fast'];
+  const MOVER_SPEEDS = [45, 90, 150];   // pixels per second
+  const ROTOR_SPEEDS = [40, 80, 130];   // degrees per second
+  const PUSH_SPEEDS = [35, 70, 120];    // pixels per second added by a blue pusher
+  const MOVER_RANGE = 4 * TILE;         // moving blocks turn around after this far
+  const ROTOR_ARM = 3;                  // a spinning block turns a bar of this many tiles each side
+  const ORB_HOSTS = ['block', 'wall', 'ice', 'crumble', 'spike', 'saw_h', 'saw_v', 'blob'];
+  const SOLID_HOSTS = ['block', 'wall', 'ice', 'crumble'];
+  const spdIdx = meta => Math.max(0, Math.min(2, (meta.ms || 2) - 1));
+  let movers = [];                 // live moving blocks and hazards
+  let rotors = [];
+  const movingCells = new Set();   // tile keys whose static block/hazard is replaced by a moving one
+
+  function kindOf(k) {
+    const m = customMeta.get(k);
+    if (m && m.orb) return m.orb === 'move' ? 'mover' : 'rotor';
+    return customTiles.get(k);
+  }
+
+  function buildMovers() {
+    movers = []; rotors = []; movingCells.clear();
+    if (true) return; // orbs removed
+    if (mode === 'infinite' || mode === 'run' || subMode !== 'play') return;
+    for (const [k, type] of customTiles) {
+      const meta = customMeta.get(k);
+      if (!meta || !meta.orb || !ORB_HOSTS.includes(type)) continue;
+      const [gx, gy] = parseKey(k);
+      movingCells.add(k);
+      const solid = SOLID_HOSTS.includes(type);
+      const x = gx * TILE, y = gy * TILE;
+      if (meta.orb === 'move') {
+        const d = DIRS8[(meta.md || 0) % 8];
+        const norm = d[0] && d[1] ? Math.SQRT1_2 : 1;
+        movers.push({ kind: 'move', type, solid, x, y, w: TILE, h: TILE, hx: x, hy: y, ux: d[0] * norm, uy: d[1] * norm,
+          ang: Math.atan2(d[1], d[0]), sign: 1, spd: MOVER_SPEEDS[spdIdx(meta)], dx: 0, dy: 0 });
+      } else {
+        const cx = x + TILE / 2, cy = y + TILE / 2;
+        const r = { cx, cy, ang: 0, omega: ROTOR_SPEEDS[spdIdx(meta)] * (meta.rc === -1 ? -1 : 1) * Math.PI / 180, segs: [] };
+        // a spinning block turns a bar of blocks around itself; a spinning hazard orbits its tile
+        const ring = solid ? Array.from({ length: ROTOR_ARM * 2 + 1 }, (_, i) => i - ROTOR_ARM) : [1];
+        for (const i of ring) {
+          const seg = { kind: 'rot', type, solid, rotor: r, k: i, isPivot: i === 0, x: cx - TILE / 2, y: cy - TILE / 2, w: TILE, h: TILE, dx: 0, dy: 0 };
+          r.segs.push(seg);
+          movers.push(seg);
+        }
+        rotors.push(r);
+      }
+    }
+  }
+
+  // A blue pusher touching a moving block gives it an extra push in the pusher's direction
+  function pusherTouching(m) {
+    const map = customTiles;
+    for (let gy = Math.floor((m.y - 2) / TILE); gy <= Math.floor((m.y + m.h + 2) / TILE); gy++) {
+      for (let gx = Math.floor((m.x - 2) / TILE); gx <= Math.floor((m.x + m.w + 2) / TILE); gx++) {
+        const k = tileKey(gx, gy);
+        if (map.get(k) !== 'pusher') continue;
+        const px = gx * TILE, py = gy * TILE;
+        if (m.x < px + TILE + 2 && m.x + m.w > px - 2 && m.y < py + TILE + 2 && m.y + m.h > py - 2) {
+          const meta = getMeta(k);
+          const d = DIRS8[(meta.md || 0) % 8];
+          const norm = d[0] && d[1] ? Math.SQRT1_2 : 1;
+          return { ux: d[0] * norm, uy: d[1] * norm, spd: PUSH_SPEEDS[spdIdx(meta)] };
+        }
+      }
+    }
+    return null;
+  }
+
+  function rectBlocked(x, y, w, h) {
+    for (let gy = Math.floor(y / TILE); gy <= Math.floor((y + h - 0.01) / TILE); gy++) {
+      for (let gx = Math.floor(x / TILE); gx <= Math.floor((x + w - 0.01) / TILE); gx++) {
+        if (isSolid(gx, gy)) return true;
+      }
+    }
+    return false;
+  }
+
+  // Move every block for this frame, carry the player if they stand on one, then let them collide
+  function stepMovers(dt) {
+    if (!movers.length) return;
+    for (const r of rotors) {
+      r.ang += r.omega * dt;
+      for (const sg of r.segs) {
+        const nx = r.cx + Math.cos(r.ang) * sg.k * TILE - TILE / 2;
+        const ny = r.cy + Math.sin(r.ang) * sg.k * TILE - TILE / 2;
+        sg.dx = nx - sg.x; sg.dy = ny - sg.y;
+        sg.x = nx; sg.y = ny;
+      }
+    }
+    for (const m of movers) {
+      if (m.kind !== 'move') continue;
+      m.dx = 0; m.dy = 0;
+      const push = pusherTouching(m);
+      let mx = m.ux * m.spd * m.sign * dt, my = m.uy * m.spd * m.sign * dt;
+      if (push) { mx += push.ux * push.spd * dt; my += push.uy * push.spd * dt; }
+      const nx = m.x + mx, ny = m.y + my;
+      if (rectBlocked(nx, ny, m.w, m.h)) { if (!push) m.sign *= -1; continue; }
+      if (!push && Math.hypot(nx - m.hx, ny - m.hy) > MOVER_RANGE) { m.sign *= -1; continue; }
+      m.dx = nx - m.x; m.dy = ny - m.y;
+      m.x = nx; m.y = ny;
+    }
+    if (player.standingOn) {
+      player.x += player.standingOn.dx;
+      player.y += player.standingOn.dy;
+    }
+    player.standingOn = null;
+  }
+
+  // Which side of a moving block the player touched: 'top', 'bottom', 'side', or null
+  function moverContact(m) {
+    if (!m.solid) return null;
+    const ox = Math.min(player.x + player.w, m.x + m.w) - Math.max(player.x, m.x);
+    const oy = Math.min(player.y + player.h, m.y + m.h) - Math.max(player.y, m.y);
+    if (ox <= 0 || oy <= 0) return null;
+    if (player.vy >= 0 && (player.y + player.h - player.vy / 60 <= m.y + 6 || (player.standingOn === m && oy <= 12))) return 'top';
+    if (player.vy < 0 && player.y - player.vy / 60 >= m.y + m.h - 6) return 'bottom';
+    if (oy <= 3) return null;
+    return 'side';
+  }
+
+  // Moving spikes, saws and blobs that touch the player
+  function movingHazardHit() {
+    for (const m of movers) {
+      if (m.solid) continue;
+      if (player.x + player.w - 6 > m.x + 6 && player.x + 6 < m.x + m.w - 6 &&
+          player.y + player.h - 6 > m.y + 6 && player.y + 6 < m.y + m.h - 6) return true;
+    }
+    return false;
+  }
+
+  function drawHost(type, sx, sy) {
+    const cx = sx + TILE / 2, cy = sy + TILE / 2;
+    if (type === 'spike') {
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.moveTo(sx + 2, sy + TILE - 2); ctx.lineTo(cx, sy + 4); ctx.lineTo(sx + TILE - 2, sy + TILE - 2);
+      ctx.closePath(); ctx.fill();
+    } else if (type === 'saw_h' || type === 'saw_v') {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath(); ctx.arc(cx, cy, TILE / 2 - 3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.stroke();
+    } else if (type === 'blob') {
+      ctx.fillStyle = '#05070d'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, TILE / 2 - 4, Math.PI, 0);
+      ctx.lineTo(sx + TILE - 4, sy + TILE - 4); ctx.lineTo(sx + 4, sy + TILE - 4);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      const col = { block: '#1e293b', wall: '#273549', ice: '#67e8f9', crumble: '#b45309' }[type] || '#334155';
+      ctx.fillStyle = col;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2;
+      ctx.strokeRect(sx + 1, sy + 1, TILE - 2, TILE - 2);
+    }
+  }
+
+  // The yellow orb: a dot with an arrow (Move) or a turning arrow (Spin)
+  function drawOrb(x, y, kind, ang) {
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (kind === 'move') {
+      drawArrowIcon(x, y, ang, 9, '#713f12');
+    } else {
+      ctx.strokeStyle = '#713f12';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y, 5, ang, ang + Math.PI * 1.5); ctx.stroke();
+    }
+  }
+
+  function drawArrowIcon(x, y, ang, size, fill) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(size, 0); ctx.lineTo(-size * 0.5, -size * 0.6); ctx.lineTo(-size * 0.2, 0); ctx.lineTo(-size * 0.5, size * 0.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // During play: the moving blocks and hazards, each with its orb on top
+  function drawMovers() {
+    for (const m of movers) {
+      const sx = Math.round(m.x - cam.x), sy = Math.round(m.y - cam.y);
+      if (sx > width + TILE || sx < -TILE * 2 || sy > height + TILE || sy < -TILE * 2) continue;
+      drawHost(m.type, sx, sy);
+      if (m.kind === 'move') drawOrb(sx + TILE / 2, sy + TILE / 2, 'move', m.ang);
+      else if (m.isPivot || !m.solid) drawOrb(m.rotor.cx - cam.x, m.rotor.cy - cam.y, 'spin', m.rotor.ang);
+    }
+  }
+
+  // While editing: the orb marks on the blocks and hazards they belong to
+  function drawOrbMarks() {
+    for (const [k, meta] of customMeta) {
+      if (!meta.orb) continue;
+      const type = customTiles.get(k);
+      if (!ORB_HOSTS.includes(type)) continue;
+      const [gx, gy] = parseKey(k);
+      const x = gx * TILE + TILE / 2 - cam.x, y = gy * TILE + TILE / 2 - cam.y;
+      if (x < -TILE || y < -TILE || x > width + TILE || y > height + TILE) continue;
+      if (meta.orb === 'move') {
+        const d = DIRS8[(meta.md || 0) % 8];
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + d[0] * MOVER_RANGE, y + d[1] * MOVER_RANGE); ctx.stroke();
+        ctx.setLineDash([]);
+        drawOrb(x, y, 'move', Math.atan2(d[1], d[0]));
+      } else {
+        drawOrb(x, y, 'spin', 0);
+      }
+    }
+  }
+
   const mobs = new Map(); // key -> live position of a moving hazard
   const MOB = { sawSpeed: 115, sawRange: 3 * TILE, blobSpeed: 55 };
   let mobRand = Math.random;
@@ -2649,7 +2933,7 @@
 
   function updateMobs(dt) {
     for (const [k, type] of activeMap()) {
-      if (!isMob(type)) continue;
+      if (!isMob(type) || movingCells.has(k)) continue;
       const m = getMob(k, type);
       if (m.dead || !m.axis || Math.abs(m.homeX - player.x) > 1400) continue;
       const blob = type === 'blob';
@@ -2678,8 +2962,9 @@
   }
 
   function checkMobs() {
+    if (movingHazardHit()) return true;
     for (const [k, type] of activeMap()) {
-      if (!isMob(type)) continue;
+      if (!isMob(type) || movingCells.has(k)) continue;
       const m = getMob(k, type);
       if (m.dead) continue;
       const radius = type === 'blob' ? 12 : 15 * m.size;
@@ -2967,6 +3252,7 @@
 
   function isSolid(gx, gy) {
     const k = tileKey(gx, gy);
+    if (movingCells.has(k)) return false;
     const t = activeMap().get(k);
     if (t === 'crumble') return !crumbleBroken.has(k);
     return t === 'block' || t === 'wall' || t === 'ice';
@@ -3056,6 +3342,13 @@
     }
     document.getElementById('btnModeRun').classList.toggle('active', mode === 'run');
     if (seedInp) seedInp.value = currentInfSeed;
+  }
+
+  // A new random seed, never the same one twice in a row
+  function freshInfSeed() {
+    let seed;
+    do { seed = 'HOP-' + (1000 + Math.floor(Math.random() * 9000)); } while (seed === currentInfSeed);
+    return seed;
   }
 
   function resetInfiniteWorld(newSeed) {
@@ -3235,8 +3528,135 @@
   const RUN_DIFFS = {
     easy:   { base: 140, extra: 80,  rate: 0.4, gap: [2, 3], vary: 1, y: [8, 11],  sw: 0.14, dash: 0.28, jo: 0.40, br: 0.46, spike: 0.10, blob: 0.08, wall: 0.08 },
     medium: { base: 180, extra: 120, rate: 0.5, gap: [2, 4], vary: 2, y: [7, 12],  sw: 0.12, dash: 0.24, jo: 0.34, br: 0.42, spike: 0.28, blob: 0.12, wall: 0.12 },
-    hard:   { base: 200, extra: 140, rate: 0.6, gap: [2, 5], vary: 3, y: [6, 13],  sw: 0.10, dash: 0.20, jo: 0.32, br: 0.40, spike: 0.40, blob: 0.20, wall: 0.18 }
+    hard:   { base: 215, extra: 160, rate: 0.7, gap: [2, 5], vary: 3, y: [6, 13],  sw: 0.10, dash: 0.20, jo: 0.32, br: 0.40, spike: 0.46, blob: 0.22, wall: 0.18 }
   };
+
+  // Climb: the lava rises from below and platforms go up. rise = px/s at the start, riseGrow = extra per metre climbed
+  const CLIMB_DIFFS = {
+    easy:   { rise: 50,  riseGrow: 0.5, riseMax: 110, gap: [2, 3], len: [6, 9], dx: [-3, 3], spike: 0.06 },
+    medium: { rise: 70,  riseGrow: 0.6, riseMax: 140, gap: [2, 4], len: [5, 8], dx: [-4, 4], spike: 0.14 },
+    hard:   { rise: 90,  riseGrow: 0.7, riseMax: 170, gap: [3, 4], len: [4, 6], dx: [-5, 5], spike: 0.24 }
+  };
+  // Climb best scores are kept apart from the Run best scores
+  function runKey() { return run.style === 'climb' ? 'climb-' + run.diff : run.diff; }
+
+  function generateClimbUntil(targetRow) {
+    const r = run.rand;
+    const D = CLIMB_DIFFS[run.diff] || CLIMB_DIFFS.medium;
+    const int = (a, b) => a + Math.floor(r() * (b - a + 1));
+    while (run.cy > targetRow) {
+      const gap = int(D.gap[0], D.gap[1]);
+      const len = int(D.len[0], D.len[1]);
+      let x = run.cx + int(D.dx[0], D.dx[1]) - Math.floor(len / 2);
+      x = Math.max(run.cx - 8, Math.min(run.cx + 8, x));
+      const y = run.cy - gap;
+      addPlatform(x, len, y);
+      const mid = x + int(1, len - 2);
+      if (gap >= 4) infTiles.set(tileKey(mid, y + 1), 'jump_orb');   // a tall step gets a jump orb to reach it
+      else if (len >= 6 && r() < D.spike) infTiles.set(tileKey(mid, y - 1), 'spike');
+      run.cx = x + Math.floor(len / 2);
+      run.cy = y;
+    }
+    // forget what the lava already swallowed
+    const lowRow = Math.ceil(run.lavaRow) + 12;
+    if (lowRow >= lastClimbPrune + 4 || lowRow < lastClimbPrune) {
+      lastClimbPrune = lowRow;
+      for (const key of infTiles.keys()) {
+        if (parseKey(key)[1] > lowRow) { infTiles.delete(key); mobs.delete(key); }
+      }
+      run.platforms = run.platforms.filter(pl => pl.y <= lowRow);
+    }
+  }
+  let lastClimbPrune = -1e9;
+
+  function updateClimb(dt) {
+    const D = CLIMB_DIFFS[run.diff] || CLIMB_DIFFS.medium;
+    if (run.hold > 0) run.hold -= dt;
+    else run.lavaRow -= Math.min(D.riseMax, D.rise + run.dist * D.riseGrow) * dt / TILE;
+
+    run.dist = Math.max(run.dist, Math.floor((player.spawnY - player.y) / TILE));
+    if (player.grounded) {
+      const gx = Math.floor((player.x + player.w / 2) / TILE);
+      const gy = Math.floor((player.y + player.h + 2) / TILE);
+      const pl = run.platforms.find(q => q.y === gy && gx >= q.x0 && gx <= q.x1);
+      if (pl) run.stood = pl;
+    }
+    generateClimbUntil(Math.floor(player.y / TILE) - 40);
+    statPrimaryLabel.textContent = 'Height'; statPrimaryVal.textContent = `${run.dist}m`;
+    statSecondaryLabel.textContent = t('best'); statSecondaryVal.textContent = `${Math.max(bestFor(runKey()), run.dist)}m`;
+
+    if (player.y + player.h * 0.5 > run.lavaRow * TILE) endRun();
+  }
+
+  function climbRespawn() {
+    // the platform the player last stood on, or the nearest one still above the lava
+    const safe = run.lavaRow - 3;
+    let pl = run.stood && run.stood.y <= safe ? run.stood : null;
+    if (!pl) pl = run.platforms.filter(q => q.y <= safe).sort((a, b) => b.y - a.y)[0];
+    if (!pl) { pl = { x0: run.cx - 3, x1: run.cx + 3, y: Math.floor(run.lavaRow) - 4 }; addPlatform(pl.x0, 7, pl.y); }
+    let gx = pl.x0 + 1;
+    while (gx < pl.x1 && infTiles.has(tileKey(gx, pl.y - 1))) gx++;
+    AudioFX.play('die');
+    hurtTimer = HURT_TIME;
+    run.falls++;
+    run.hold = 1;
+    placeOnPlatform(pl, gx);
+    run.stood = pl;
+  }
+
+  // Magma detail over the lava: drifting black void blobs and glowing cracks.
+  // horizontal: lava is a band at `base` (y); otherwise a wall at x = base, lava on the side given by sign.
+  function drawMagmaDetail(horizontal, base, u0, u1, sign) {
+    const pt = (u, v) => horizontal ? [u, base + v] : [base + sign * v, u];
+    const span = u1 - u0;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    for (let i = 0; i < 6; i++) {
+      const u = u0 + ((i * 211 + globalTime * (14 + (i % 3) * 7)) % span);
+      const r = 14 + ((i * 29) % 26);
+      const [x, y] = pt(u, 34 + ((i * 67) % 120));
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      for (let u = u0; u <= u1; u += 16) {
+        const v = 30 + k * 30 + Math.sin(u * 0.05 + k * 2 + globalTime * 1.2) * 7 + Math.sin(u * 0.14 - globalTime * 2.2 + k) * 3;
+        const [x, y] = pt(u, v);
+        if (u === u0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = k % 2 ? 'rgba(251, 146, 60, 0.55)' : 'rgba(253, 224, 71, 0.4)';
+      ctx.lineWidth = 3 - k * 0.4;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawClimbLava() {
+    const top = run.lavaRow * TILE - cam.y;
+    const wave = x => top + Math.sin(x * 0.045 + globalTime * 5) * 8 + Math.sin(x * 0.11 - globalTime * 8) * 4;
+    const g = ctx.createLinearGradient(0, top - 40, 0, top + 200);
+    g.addColorStop(0, '#fb923c');
+    g.addColorStop(0.08, '#b91c1c');
+    g.addColorStop(0.3, '#450a0a');
+    g.addColorStop(0.65, '#0c0404');
+    g.addColorStop(1, '#000000');
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-20, height + 20);
+    for (let x = -20; x <= width + 20; x += 12) ctx.lineTo(x, wave(x));
+    ctx.lineTo(width + 20, height + 20);
+    ctx.closePath();
+    ctx.fill();
+    drawMagmaDetail(true, top, -20, width + 20, 1);
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let x = -20; x <= width + 20; x += 12) { if (x === -20) ctx.moveTo(x, wave(x)); else ctx.lineTo(x, wave(x)); }
+    ctx.stroke();
+    ctx.restore();
+  }
 
   let lastRunPrune = -1e9;
   function generateRunUntil(target) {
@@ -3310,6 +3730,7 @@
 
   // Fell or got hurt: back onto a platform the lava has not swallowed
   function runRespawn() {
+    if (run.style === 'climb') return climbRespawn();
     const safe = Math.ceil(run.lava / TILE) + 4;
     let pl = run.stood && run.stood.x1 >= safe ? run.stood : run.platforms.find(q => q.x1 >= safe);
     if (!pl) { pl = { x0: safe, x1: safe + 6, y: 10 }; addPlatform(safe, 7, 10); }
@@ -3324,12 +3745,13 @@
 
   function startRun(seed, diff) {
     mode = 'run';
+    run.style = !net.isOpen() && settings.runStyle === 'climb' ? 'climb' : 'run';
     subMode = 'play';
     run.seed = seed || 1 + Math.floor(Math.random() * 99999);
     run.rand = makeSeededRand('RUN-' + run.seed + '-' + (diff || settings.runDifficulty || 'medium'));
     infTiles.clear();
     mobs.clear();
-    particles.length = rings.length = afterimages.length = 0;
+    particles.length = rings.length = afterimages.length = 0; auraTrail.length = 0;
     run.platforms = [];
     lastRunPrune = -1e9;
     run.lava = -7 * TILE;
@@ -3340,7 +3762,12 @@
     run.genX = 14;
     run.y = 10;
     addPlatform(-3, 17, 10);
-    generateRunUntil(60);
+    if (run.style === 'climb') {
+      run.cx = 5; run.cy = 10; run.lavaRow = 17;
+      generateClimbUntil(-30);
+    } else {
+      generateRunUntil(60);
+    }
     run.stood = run.platforms[0];
     player.spawnX = 1.5 * TILE;
     player.spawnY = 10 * TILE - player.h - 1;
@@ -3366,6 +3793,7 @@
   }
 
   function updateRun(dt) {
+    if (run.style === 'climb') return updateClimb(dt);
     if (run.hold > 0) run.hold -= dt;
     else { const D = RUN_DIFFS[run.diff] || RUN_DIFFS.medium; run.lava += (D.base + Math.min(D.extra, run.dist * D.rate)) * dt; }
     // it never falls too far behind
@@ -3380,7 +3808,7 @@
     }
     generateRunUntil(Math.floor(player.x / TILE) + 45);
     statPrimaryLabel.textContent = 'Dist'; statPrimaryVal.textContent = `${run.dist}m`;
-    statSecondaryLabel.textContent = t('best'); statSecondaryVal.textContent = `${Math.max(bestFor(run.diff), run.dist)}m`;
+    statSecondaryLabel.textContent = t('best'); statSecondaryVal.textContent = `${Math.max(bestFor(runKey()), run.dist)}m`;
 
     if (player.x + 6 < run.lava) endRun();
   }
@@ -3388,8 +3816,8 @@
   function endRun() {
     run.over = true;
     levelCleared = true;
-    const record = run.dist > bestFor(run.diff);
-    if (record) { bestRunAll[run.diff] = run.dist; storage.set('hoppy_best_run', bestRunAll); }
+    const record = run.dist > bestFor(runKey());
+    if (record) { bestRunAll[runKey()] = run.dist; storage.set('hoppy_best_run', bestRunAll); }
     const reward = Math.floor(run.dist / 35);
     if (reward) addShards(reward);
     AudioFX.play('die');
@@ -3397,12 +3825,13 @@
     spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#fb923c', 30, 260, 5);
     document.getElementById('runScore').textContent = `${run.dist}m`;
     document.getElementById('runDetails').textContent =
-      `${record ? 'New record! ' : `${t('best')}: ${bestFor(run.diff)}m · `}Falls: ${run.falls} · +${reward} Red Shard${reward === 1 ? '' : 's'}`;
+      `${record ? 'New record! ' : `${t('best')}: ${bestFor(runKey())}m · `}Falls: ${run.falls} · +${reward} Red Shard${reward === 1 ? '' : 's'}`;
     openModal('modalRunOver');
   }
 
   function drawLava() {
     if (mode !== 'run') return;
+    if (run.style === 'climb') { drawClimbLava(); return; }
     const edge = run.lava - cam.x;
     ctx.save();
     if (edge < 30) {
@@ -3418,12 +3847,14 @@
       const wave = y => edge + Math.sin(y * 0.045 + globalTime * 5) * 10 + Math.sin(y * 0.11 - globalTime * 8) * 5;
       const trace = () => { for (let y = -10; y <= height + 10; y += 12) ctx.lineTo(wave(y), y); };
       const g = ctx.createLinearGradient(edge - 220, 0, edge + 12, 0);
-      g.addColorStop(0, '#0a0000');
-      g.addColorStop(0.55, '#7f1d1d');
-      g.addColorStop(0.85, '#dc2626');
+      g.addColorStop(0, '#000000');
+      g.addColorStop(0.45, '#1c0505');
+      g.addColorStop(0.7, '#7f1d1d');
+      g.addColorStop(0.9, '#dc2626');
       g.addColorStop(1, '#fb923c');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.moveTo(-20, -10); trace(); ctx.lineTo(-20, height + 10); ctx.closePath(); ctx.fill();
+      drawMagmaDetail(false, edge, -10, height + 10, -1);
       ctx.shadowColor = '#f97316';
       ctx.shadowBlur = 26;
       ctx.strokeStyle = '#fde047';
@@ -3510,6 +3941,7 @@
 
   // --- Player Reset & Respawn ---
   function respawnPlayer(playSound = true, fullReset = false) {
+    buildMovers();
     if (mode === 'run' && playSound) { runRespawn(); return; }
     if (playSound) AudioFX.play('die');
     hurtTimer = playSound ? HURT_TIME : 0;
@@ -3551,7 +3983,7 @@
     slash.time = 0;
     slash.cooldown = 0;
     slashQueued = false;
-    afterimages.length = 0;
+    afterimages.length = 0; auraTrail.length = 0;
     rings.length = 0;
     player.airGlow = 0;
     trailTimer = 0;
@@ -3580,6 +4012,7 @@
     if (levelCleared) return;
     runTimer += dt;
     updateMobs(dt);
+    stepMovers(dt);
     if (mode === 'run') {
       updateRun(dt);
       if (run.over) return;
@@ -3943,6 +4376,18 @@
   }
 
   function resolveCollisionsX() {
+    for (const m of movers) {
+      if (moverContact(m) !== 'side') continue;
+      if (player.x + player.w / 2 < m.x + m.w / 2) {
+        player.x = m.x - player.w;
+        if (player.vx > 0) player.vx = 0;
+        player.wallDir = 1;
+      } else {
+        player.x = m.x + m.w;
+        if (player.vx < 0) player.vx = 0;
+        player.wallDir = -1;
+      }
+    }
     const left = Math.floor(player.x / TILE);
     const right = Math.floor((player.x + player.w - 0.01) / TILE);
     const top = Math.floor((player.y + 3) / TILE);
@@ -3977,6 +4422,18 @@
   }
 
   function resolveCollisionsY() {
+    for (const m of movers) {
+      const c = moverContact(m);
+      if (c === 'top') {
+        player.y = m.y - player.h;
+        if (player.vy > 0) player.vy = 0;
+        player.grounded = true;
+        player.standingOn = m;
+      } else if (c === 'bottom') {
+        player.y = m.y + m.h;
+        if (player.vy < 0) player.vy = 0;
+      }
+    }
     const left = Math.floor((player.x + 2) / TILE);
     const right = Math.floor((player.x + player.w - 2) / TILE);
     const top = Math.floor(player.y / TILE);
@@ -4233,6 +4690,10 @@
       afterimages[i].life -= dt;
       if (afterimages[i].life <= 0) afterimages.splice(i, 1);
     }
+    for (let i = auraTrail.length - 1; i >= 0; i--) {
+      auraTrail[i].life -= dt;
+      if (auraTrail[i].life <= 0) auraTrail.splice(i, 1);
+    }
     for (let i = rings.length - 1; i >= 0; i--) {
       rings[i].life -= dt;
       if (rings[i].life <= 0) rings.splice(i, 1);
@@ -4391,6 +4852,7 @@
         const k = tileKey(gx, gy);
         const type = map.get(k);
         if (!type) continue;
+        if (movingCells.has(k)) continue;
         const sx = Math.round(gx * TILE - cam.x);
         const sy = Math.round(gy * TILE - cam.y);
 
@@ -4411,6 +4873,14 @@
           ctx.fillStyle = 'rgba(255,255,255,0.04)';
           ctx.fillRect(sx + 6, sy + 12, 12, 8);
           ctx.fillRect(sx + 22, sy + 24, 12, 8);
+        } else if (type === 'pusher') {
+          ctx.fillStyle = '#2563eb';
+          ctx.fillRect(sx, sy, TILE, TILE);
+          ctx.strokeStyle = '#93c5fd';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx + 1, sy + 1, TILE - 2, TILE - 2);
+          const d = DIRS8[(getMeta(k).md || 0) % 8];
+          drawArrowIcon(sx + TILE / 2, sy + TILE / 2, Math.atan2(d[1], d[0]), 13, '#dbeafe');
         } else if (type === 'wall') {
           ctx.fillStyle = '#273549';
           ctx.fillRect(sx, sy, TILE, TILE);
@@ -5449,6 +5919,7 @@
     ctx.translate(sx, sy);
     if (subMode === 'build') drawGrid();
     drawTiles();
+    drawMovers();
     drawMobs();
     drawSigns();
     if (subMode === 'build') drawEditorGuides();
@@ -5460,6 +5931,7 @@
       ctx.drawImage(a.img, a.x - cam.x - 60, a.y - cam.y - 64, 120, 120);
     }
     ctx.globalAlpha = 1;
+    drawAuraTrail();
 
     // Swing rope: shoots out, glows, and bends slightly with the swing
     if (grapple.active) {
@@ -5667,7 +6139,7 @@
       touchControls.classList.add('show-touch');
       controlsHint.style.display = '';
       canvas.classList.add('playing');
-      resetInfiniteWorld();
+      resetInfiniteWorld(freshInfSeed());
     } else if (mode === 'levels') {
       renderLevelGrid();
       openModal('modalLevels');
@@ -5689,6 +6161,7 @@
       paletteBar.classList.remove('hidden');
       editBar.classList.remove('hidden');
       mobs.clear();
+      movers = []; rotors = []; movingCells.clear();
       touchControls.classList.remove('show-touch');
       controlsHint.style.display = 'none';
       canvas.classList.remove('playing');
@@ -5835,13 +6308,26 @@
   }, { passive: false });
   window.addEventListener('touchmove', e => {
     if (stickTouchId === null) return;
-    for (const t of e.touches) if (t.identifier === stickTouchId) { moveStick(t.clientX, t.clientY); return; }
+    for (const t of e.touches) if (t.identifier === stickTouchId) { clearTimeout(stickCancelTimer); moveStick(t.clientX, t.clientY); return; }
   }, { passive: true });
+  // Some phones cancel every touch when a third finger lands, even though the stick finger is still down.
+  // So a cancel gets a short grace period, and any movement from that finger cancels the release.
+  let stickCancelTimer = null;
   const stickTouchEnd = e => {
     if (stickTouchId === null) return;
-    for (const t of e.changedTouches) {
-      if (t.identifier === stickTouchId) { stickTouchId = null; resetStick(); return; }
+    let lifted = false;
+    for (const t of e.changedTouches) if (t.identifier === stickTouchId) lifted = true;
+    if (!lifted) return;
+    if (e.type === 'touchcancel') {
+      clearTimeout(stickCancelTimer);
+      stickCancelTimer = setTimeout(() => {
+        if (stickTouchId !== null) { stickTouchId = null; resetStick(); }
+      }, 350);
+      return;
     }
+    clearTimeout(stickCancelTimer);
+    stickTouchId = null;
+    resetStick();
   };
   window.addEventListener('touchend', stickTouchEnd);
   window.addEventListener('touchcancel', stickTouchEnd);
@@ -5886,6 +6372,12 @@
   }
 
   function placeTile(k, tool) {
+    if (tool === 'mover' || tool === 'rotor') {
+      const host = customTiles.get(k);
+      if (!ORB_HOSTS.includes(host)) { showToast('Put an orb on a block, spike, saw or blob'); return; }
+      customMeta.set(k, { ...(customMeta.get(k) || {}), orb: tool === 'mover' ? 'move' : 'spin', md: brush.md, ms: brush.ms, rc: brush.rc });
+      return;
+    }
     if (tool === 'spawn' || tool === 'goal') {
       for (const [tk, tv] of customTiles.entries()) if (tv === tool) customTiles.delete(tk);
     }
@@ -5894,6 +6386,7 @@
     if (tool === 'spike' && brush.r) meta.r = brush.r;
     if (tool === 'blob' && brush.d < 0) meta.d = -1;
     if (tool === 'saw_h' || tool === 'saw_v') Object.assign(meta, { d: brush.d, s: brush.s, g: brush.g, v: brush.v });
+    if (tool === 'pusher') Object.assign(meta, { md: brush.md, ms: brush.ms });
     if (Object.keys(meta).length) customMeta.set(k, meta);
     else customMeta.delete(k);
   }
@@ -5946,11 +6439,37 @@
 
   // Rotate / Size / Range / Speed change the selected object, otherwise the next one you place
   function editObject(what) {
+    if (what === 'rotate') {
+      // Rotate turns the arrow of a Move Orb or pusher, and flips a Spin Orb
+      const key = selectedTool === 'select' ? selectedKey : null;
+      const shown = key ? kindOf(key) : selectedTool;
+      if (shown === 'mover' || shown === 'pusher') return editObject('mdir');
+      if (shown === 'rotor') return editObject('spin');
+    }
+    if (what === 'mdir' || what === 'mspeed' || what === 'spin') {
+      const key = selectedTool === 'select' ? selectedKey : null;
+      const kind = key ? kindOf(key) : selectedTool;
+      const fits = what === 'spin' ? kind === 'rotor'
+        : what === 'mdir' ? (kind === 'mover' || kind === 'pusher')
+        : (kind === 'mover' || kind === 'pusher' || kind === 'rotor');
+      if (!fits) {
+        showToast(what === 'spin' ? 'Pick or select a rotor' : what === 'mdir' ? 'Pick or select an arrow block' : 'Pick or select an arrow block or rotor');
+        return;
+      }
+      const v = key ? { md: 0, ms: 2, rc: 1, ...customMeta.get(key) } : brush;
+      if (key) pushUndo();
+      if (what === 'mdir') { v.md = ((v.md || 0) + 1) % 8; showToast(`Points ${DIR_NAMES[v.md]}`); }
+      else if (what === 'mspeed') { v.ms = (v.ms % 3) + 1; showToast(`Speed ${SPEED_NAMES[v.ms - 1]}`); }
+      else { v.rc = v.rc === -1 ? 1 : -1; showToast(v.rc > 0 ? 'Spins clockwise' : 'Spins counter-clockwise'); }
+      if (key) { customMeta.set(key, v); saveDraft(); }
+      refreshEditBar();
+      return;
+    }
     const k = selectedTool === 'select' ? selectedKey : null;
     let type = k ? customTiles.get(k) : selectedTool;
     const saw = type === 'saw_h' || type === 'saw_v';
     if (what === 'rotate' ? !(saw || type === 'spike' || type === 'blob') : !saw) {
-      showToast(what === 'rotate' ? 'Pick or select a spike, saw or blob' : 'Pick or select a saw');
+      showToast(what === 'rotate' ? 'Pick a spike, saw, blob, orb or pusher to turn' : 'Pick or select a saw');
       return;
     }
     const v = k ? { r: 0, d: 1, s: 1, g: 3, v: 1, ...customMeta.get(k) } : brush;
@@ -5995,6 +6514,20 @@
     document.getElementById('btnSawSize').textContent = `Saw Size ${v.s < 1 ? 'S' : v.s > 1 ? 'L' : 'M'}`;
     document.getElementById('btnSawRange').textContent = `Range ${v.g}`;
     document.getElementById('btnSawSpeed').textContent = `Speed ${v.v}×`;
+    const kind = k ? kindOf(k) : selectedTool;
+    const mv = { md: 0, ms: 2, rc: 1, ...(k ? customMeta.get(k) : brush) };
+    const showDir = kind === 'mover' || kind === 'pusher';
+    const showSpeed = showDir || kind === 'rotor';
+    const showSpin = kind === 'rotor';
+    const dirBtn = document.getElementById('btnMoveDir');
+    dirBtn.style.display = showDir ? '' : 'none';
+    dirBtn.textContent = `Dir ${DIR_GLYPHS[mv.md || 0]}`;
+    const speedBtn = document.getElementById('btnMoveSpeed');
+    speedBtn.style.display = showSpeed ? '' : 'none';
+    speedBtn.textContent = `Speed ${SPEED_NAMES[(mv.ms || 2) - 1]}`;
+    const spinBtn = document.getElementById('btnSpin');
+    spinBtn.style.display = showSpin ? '' : 'none';
+    spinBtn.textContent = `Spin ${mv.rc === -1 ? '↺' : '↻'}`;
   }
 
   function selectTool(tool) {
@@ -6196,6 +6729,14 @@
     playRun();
   }));
   if (!['easy', 'medium', 'hard'].includes(settings.runDifficulty)) settings.runDifficulty = 'medium';
+  if (!['run', 'climb'].includes(settings.runStyle)) settings.runStyle = 'run';
+  const paintStylePicks = () => document.querySelectorAll('.run-style-pick').forEach(b => b.classList.toggle('active', b.dataset.style === settings.runStyle));
+  document.querySelectorAll('.run-style-pick').forEach(b => b.addEventListener('click', () => {
+    settings.runStyle = b.dataset.style;
+    saveSettings();
+    paintStylePicks();
+  }));
+  paintStylePicks();
   document.getElementById('btnRunAgain').addEventListener('click', playRun);
   document.getElementById('btnRunHome').addEventListener('click', () => { closeModal('modalRunOver'); showLoadingScreen(1100, -1); showHome(); });
   btnModeInfinite.addEventListener('click', () => { AudioFX.init(); setMode('infinite'); });
@@ -6232,6 +6773,9 @@
   onClick('btnSawSize', () => editObject('size'));
   onClick('btnSawRange', () => editObject('range'));
   onClick('btnSawSpeed', () => editObject('speed'));
+  onClick('btnMoveDir', () => editObject('mdir'));
+  onClick('btnMoveSpeed', () => editObject('mspeed'));
+  onClick('btnSpin', () => editObject('spin'));
   onClick('btnBrush', () => { brush.size = brush.size % 3 + 1; refreshEditBar(); });
   onClick('btnBox', () => { brush.box = !brush.box; refreshEditBar(); });
   document.getElementById('btnClearLevel').addEventListener('click', () => {
@@ -6604,6 +7148,20 @@
 
     buildColorChips('auraChips', AURA_OPTIONS, 'aura', 'aura_');
     buildColorChips('trailChips', TRAIL_OPTIONS, 'trail', 'trail_');
+    buildStyleChips();
+  }
+  // Dash trail shape: aura line, or Celeste-style character afterimages
+  function buildStyleChips() {
+    const box = document.getElementById('trailStyleChips');
+    if (!box) return;
+    box.innerHTML = '';
+    [{ id: 'line', label: 'Aura line' }, { id: 'frames', label: 'Afterimage' }].forEach(o => {
+      const btn = document.createElement('button');
+      btn.className = 'chip' + (customization.trailStyle === o.id ? ' active' : '');
+      btn.innerHTML = `<span class="chip-name">${o.label}</span>`;
+      btn.addEventListener('click', () => { customization.trailStyle = o.id; saveCustom(); buildStyleChips(); });
+      box.appendChild(btn);
+    });
   }
   refreshShopChips();
 
