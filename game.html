@@ -901,7 +901,15 @@
     <div class="bar-group">
       <button id="btnHome" class="btn icon-only" title="Home Screen">⌂</button>
           <button id="statSeedBtn" class="btn" style="padding:2px 7px; margin-right:2px; font-size:11px; border:1px solid rgba(56,189,248,0.4); color:#7dd3fc; pointer-events:auto;" title="Tap to copy Infinite Seed code">HOP-0000</button>
-      <div class="brand"><span class="brand-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,0 14.94,7.96 23.41,8.29 16.75,13.55 19.05,21.71 12,17 4.95,21.71 7.25,13.55 0.59,8.29 9.06,7.96" fill="#fbbf24" stroke="#b45309" stroke-width="0.8" stroke-linejoin="round"/><text x="12" y="15.6" text-anchor="middle" font-size="9.5" font-weight="800" font-family="Arial, sans-serif" fill="#1f2937">H</text></svg></span>Hoppy</div>
+      <div class="brand"><span class="brand-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="hoppy-star"><polygon points="12,0 14.94,7.96 23.41,8.29 16.75,13.55 19.05,21.71 12,17 4.95,21.71 7.25,13.55 0.59,8.29 9.06,7.96"/></clipPath></defs>
+  <polygon points="12,0 14.94,7.96 23.41,8.29 16.75,13.55 19.05,21.71 12,17 4.95,21.71 7.25,13.55 0.59,8.29 9.06,7.96" fill="#fbbf24"/>
+  <g clip-path="url(#hoppy-star)"><g transform="rotate(-30 12 12)">
+    <rect x="-10" y="3.4" width="50" height="1.1" fill="#2563eb"/>
+    <rect x="-10" y="6.4" width="50" height="0.9" fill="#dc2626"/>
+    <rect x="-10" y="17.6" width="50" height="1.1" fill="#16a34a"/>
+  </g></g>
+  <polygon points="12,0 14.94,7.96 23.41,8.29 16.75,13.55 19.05,21.71 12,17 4.95,21.71 7.25,13.55 0.59,8.29 9.06,7.96" fill="none" stroke="#b45309" stroke-width="0.35" stroke-linejoin="miter" stroke-miterlimit="10"/>
+  <path d="M9.6 8.8V15.6M14.4 8.8V15.6M9.6 12.2H14.4" stroke="#1f2937" stroke-width="0.4" fill="none" stroke-linecap="butt"/></svg></span>Hoppy</div>
       <button id="btnModeInfinite" data-i18n="infinite" class="btn active" title="Infinite procedural platforms">Infinite</button>
       <button id="btnModeLevels" data-i18n="tutorial" class="btn" title="Learn the controls">Tutorial</button>
       <button id="btnModeRun" data-i18n="lavaTitle" class="btn" title="Outrun the lava">Lava Run</button>
@@ -7984,7 +7992,7 @@
     async function start(asHost, joinCode) {
       if (peer) return;
       status('Connecting...');
-      try { await loadLib(); } catch { status('The online service could not load. Check your internet, or switch network.'); return; }
+      try { await loadLib(); } catch { status('Multiplayer needs internet. Solo play works offline.'); return; }
       if (peer) return;
       hosting = asHost;
       const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

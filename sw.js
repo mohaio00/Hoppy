@@ -1,10 +1,15 @@
-const CACHE = 'hoppy-v2';
+const CACHE = 'hoppy-v3';
 const FILES = ['./', './index.html', './game.html', './manifest.json', './icon.svg'];
 
+// Save each file on its own: one missing file must not stop the whole install
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+      .then(c => Promise.all(FILES.map(f =>
+        fetch(new Request(f, { cache: 'reload' }))
+          .then(r => (r.ok ? c.put(f, r) : null))
+          .catch(() => null)
+      )))
       .then(() => self.skipWaiting())
   );
 });
@@ -17,7 +22,8 @@ self.addEventListener('activate', e => {
   );
 });
 
-// Internet first so players get updates; saved copy when offline
+// Internet first so players get updates; saved copy when offline.
+// Multiplayer and Google sign-in load from other sites and are not cached here.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
