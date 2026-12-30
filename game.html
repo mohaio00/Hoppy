@@ -3533,9 +3533,9 @@
 
   // Climb: the lava rises from below and platforms go up. rise = px/s at the start, riseGrow = extra per metre climbed
   const CLIMB_DIFFS = {
-    easy:   { rise: 50,  riseGrow: 0.5, riseMax: 110, gap: [2, 3], len: [6, 9], dx: [-3, 3], spike: 0.06 },
-    medium: { rise: 70,  riseGrow: 0.6, riseMax: 140, gap: [2, 4], len: [5, 8], dx: [-4, 4], spike: 0.14 },
-    hard:   { rise: 90,  riseGrow: 0.7, riseMax: 170, gap: [3, 4], len: [4, 6], dx: [-5, 5], spike: 0.24 }
+    easy:   { rise: 50,  riseGrow: 0.5, riseMax: 110, gap: [3, 3], len: [5, 7], far: [4, 5], wall: 0.8, shaftH: [4, 6] },
+    medium: { rise: 70,  riseGrow: 0.6, riseMax: 140, gap: [3, 4], len: [5, 6], far: [4, 6], wall: 0.8, shaftH: [3, 5] },
+    hard:   { rise: 90,  riseGrow: 0.7, riseMax: 170, gap: [3, 5], len: [4, 5], far: [5, 7], wall: 0.8, shaftH: [3, 4] }
   };
   // Climb best scores are kept apart from the Run best scores
   function runKey() { return run.style === 'climb' ? 'climb-' + run.diff : run.diff; }
@@ -3545,16 +3545,31 @@
     const D = CLIMB_DIFFS[run.diff] || CLIMB_DIFFS.medium;
     const int = (a, b) => a + Math.floor(r() * (b - a + 1));
     while (run.cy > targetRow) {
+      // the first step of a run is always a platform, so the player spawns on it
+      const firstStep = !run.climbSteps;
+      run.climbSteps = (run.climbSteps || 0) + 1;
+      if (firstStep) run.wallX = run.cx - 5;   // the first platform sits 2 tiles clear of the wall
+      if (!firstStep && r() < D.wall) {
+        // one tall yellow wall, climbed with wall jumps and double jumps
+        const h = int(D.shaftH[0], D.shaftH[1]);
+        const wx = run.wallX;
+        const top = run.cy - h;
+        for (let y = run.cy - 1; y >= top; y--) infTiles.set(tileKey(wx, y), 'wall');
+        run.wallCount = (run.wallCount || 0) + 1;
+        // only every second wall gets a double-jump orb, out in the air beside it
+        if (run.wallCount % 2 === 0) infTiles.set(tileKey(wx + 2, top + Math.floor(h / 2)), 'jump_orb');
+        run.cy = top;
+        continue;
+      }
       const gap = int(D.gap[0], D.gap[1]);
       const len = int(D.len[0], D.len[1]);
-      let x = run.cx + int(D.dx[0], D.dx[1]) - Math.floor(len / 2);
-      x = Math.max(run.cx - 8, Math.min(run.cx + 8, x));
+      // platforms sit farther out from the wall, so reaching them takes a double jump
+      // the platform's near edge starts 4 to 7 tiles out from the wall
+      const x = firstStep ? run.cx - Math.floor(len / 2) : run.wallX + int(D.far[0], D.far[1]);
+      const pc = x + Math.floor(len / 2);
       const y = run.cy - gap;
       addPlatform(x, len, y);
-      const mid = x + int(1, len - 2);
-      if (gap >= 4) infTiles.set(tileKey(mid, y + 1), 'jump_orb');   // a tall step gets a jump orb to reach it
-      else if (len >= 6 && r() < D.spike) infTiles.set(tileKey(mid, y - 1), 'spike');
-      run.cx = x + Math.floor(len / 2);
+      run.cx = pc;
       run.cy = y;
     }
     // forget what the lava already swallowed
@@ -3763,12 +3778,12 @@
     run.y = 10;
     addPlatform(-3, 17, 10);
     if (run.style === 'climb') {
-      run.cx = 5; run.cy = 10; run.lavaRow = 17;
+      run.cx = 5; run.cy = 10; run.lavaRow = 17; run.climbSteps = 0; run.wallCount = 0;
       generateClimbUntil(-30);
     } else {
       generateRunUntil(60);
     }
-    run.stood = run.platforms[0];
+    run.stood = run.style === 'climb' ? run.platforms[1] : run.platforms[0];
     player.spawnX = 1.5 * TILE;
     player.spawnY = 10 * TILE - player.h - 1;
     player.activeCheckpointKey = null;
@@ -3776,7 +3791,8 @@
     levelCleared = false;
     runTimer = 0;
     hurtTimer = 0;
-    placeOnPlatform(run.platforms[0], 1);
+    if (run.style === 'climb') { const fp = run.platforms[1]; placeOnPlatform(fp, fp.x0 + Math.floor((fp.x1 - fp.x0 + 1) / 2)); }
+    else placeOnPlatform(run.platforms[0], 1);
     btnTogglePlayEdit.style.display = 'none';
     btnModeInfinite.classList.remove('active');
     btnModeLevels.classList.remove('active');
@@ -5031,22 +5047,22 @@
             ctx.stroke();
             ctx.setLineDash([]);
           } else {
-            drawAura(cx, cy, '56, 189, 248', gx);
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+            drawAura(cx, cy, '56, 189, 248', gx, 34);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
             ctx.beginPath();
-            ctx.arc(cx, cy, 15 + Math.sin(globalTime * 6) * 2, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 16 + Math.sin(globalTime * 6) * 2, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = '#38bdf8';
             ctx.beginPath();
-            ctx.moveTo(cx, cy - 11);
-            ctx.lineTo(cx + 9, cy);
-            ctx.lineTo(cx, cy + 11);
-            ctx.lineTo(cx - 9, cy);
-            ctx.closePath();
+            ctx.arc(cx, cy, 12, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = '#e0f2fe';
+            ctx.strokeStyle = '#0369a1';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            // one cyan dot in the middle
+            ctx.fillStyle = '#22d3ee';
             ctx.beginPath();
-            ctx.arc(cx - 2, cy - 3, 2.5, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
             ctx.fill();
           }
         } else if (type === 'jump_orb') {
