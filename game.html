@@ -919,6 +919,7 @@
 
     <div class="bar-group">
       <button id="btnCustomize" data-i18n="customize" class="btn" title="Customize head color, hat, and wings">Customize</button>
+      <button id="btnBoard" class="btn" title="Leaderboard">🏆</button>
       <button id="btnFriends" class="btn warm" title="Play online with friends">👥</button>
       <button id="btnChat" class="btn" title="Chat with friends">💬</button>
       <button id="btnShare" class="btn" title="Share or join someone else's build" style="display:none">Builds</button>
@@ -1173,8 +1174,6 @@
         <h2>Play with Friends</h2>
         <button class="btn icon-only" data-close="modalOnline">✕</button>
       </div>
-      <span class="field-label">Your Name</span>
-      <input type="text" id="mpName" class="text-input" maxlength="12" placeholder="Hopper" />
       <div id="mpLobby">
         <span class="field-label">Start a room</span>
         <button id="mpCreate" class="btn primary" style="width:100%; justify-content:center;">Create Room</button>
@@ -1209,6 +1208,9 @@
         </div>
         <button class="btn icon-only" data-close="modalSettings">✕</button>
       </div>
+
+      <span class="field-label">Your Name</span>
+      <input type="text" id="mpName" class="text-input" maxlength="12" placeholder="Hopper" />
 
       <span class="field-label">Audio</span>
       <div class="setting-row">
@@ -1358,6 +1360,46 @@
         <button id="btnRunAgain" class="btn primary" data-i18n="runAgain">Run Again</button>
         <button id="btnRunHome" class="btn" data-i18n="home">Home</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <style>
+    #modalBoard .modal { max-width:360px; width:100%; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; }
+    .lb-cards { display:flex; gap:8px; }
+    .lb-card { flex:1; cursor:pointer; padding:8px; border-radius:12px; border:2px solid #334155; background:#1e293b; color:#f8fafc; text-align:center; }
+    .lb-card.active { border-color:#fbbf24; background:#312e1a; }
+    .lb-card b { display:block; font-size:22px; color:#fde68a; }
+    .lb-card small { color:#94a3b8; }
+    #lbList { flex:1; min-height:90px; overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; margin:8px 0 0; padding:0; list-style:none; }
+    #lbList li { display:flex; align-items:center; gap:10px; padding:6px 8px; margin-bottom:4px; border-radius:10px; background:rgba(255,255,255,0.05); }
+    #lbList li.me { outline:2px solid #38bdf8; }
+    .lb-rank { min-width:38px; text-align:center; font-weight:900; color:#94a3b8; }
+    .lb-name { flex:1; text-align:left; overflow:hidden; white-space:nowrap; }
+    #lbList li.top1 .lb-rank { color:#ffd700; font-size:22px; } #lbList li.top1 { background:rgba(255,215,0,0.16); }
+    #lbList li.top2 .lb-rank { color:#d8dee9; font-size:20px; } #lbList li.top2 { background:rgba(216,222,233,0.13); }
+    #lbList li.top3 .lb-rank { color:#cd7f32; font-size:19px; } #lbList li.top3 { background:rgba(205,127,50,0.16); }
+    /* phone held sideways: your scores on the left, a tall list on the right */
+    @media (max-height:520px) and (min-width:560px) {
+      #modalBoard .modal { max-width:620px; height:92vh; display:grid; grid-template-columns:230px 1fr; grid-template-rows:auto auto auto auto 1fr auto; column-gap:12px; }
+      #modalBoard .modal-header { grid-column:1 / -1; margin-bottom:6px; }
+      .lb-cards { grid-column:1; } #lbDiff { grid-column:1; } #lbNote { grid-column:1; grid-row:5; }
+      #lbList { grid-column:2; grid-row:2 / -1; margin:0; }
+    }
+  </style>
+  <div id="modalBoard" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header"><h2>🏆 Leaderboard</h2><button class="btn icon-only" data-close="modalBoard">✕</button></div>
+      <div class="lb-cards">
+        <button id="lbTabInf" class="lb-card">Infinite<b id="lbMyInf">0m</b><small id="lbRankInf"></small></button>
+        <button id="lbTabRun" class="lb-card">Lava Run<b id="lbMyRun">0m</b><small id="lbRankRun"></small></button>
+      </div>
+      <select id="lbDiff" class="btn" style="margin-top:8px;">
+        <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
+        <option value="climb-easy">Climb Easy</option><option value="climb-medium">Climb Medium</option><option value="climb-hard">Climb Hard</option>
+      </select>
+      <ol id="lbList"></ol>
+      <p id="lbNote" style="color:var(--muted); font-size:12px; margin:4px 0 0;"></p>
     </div>
   </div>
 
@@ -3841,7 +3883,7 @@
     run.over = true;
     levelCleared = true;
     const record = run.dist > bestFor(runKey());
-    if (record) { bestRunAll[runKey()] = run.dist; storage.set('hoppy_best_run', bestRunAll); }
+    if (record) { bestRunAll[runKey()] = run.dist; storage.set('hoppy_best_run', bestRunAll); lbSend('lava-' + runKey()); }
     const reward = Math.floor(run.dist / 35);
     if (reward) addShards(reward);
     AudioFX.play('die');
@@ -4171,7 +4213,7 @@
 
       if (mode === 'infinite') {
         const dist = Math.max(0, Math.floor((player.x - player.spawnX) / TILE));
-        if (dist > bestDist) { bestDist = dist; storage.set('skyhop_best_dist', bestDist); }
+        if (dist > bestDist) { bestDist = dist; storage.set('skyhop_best_dist', bestDist); lbQueue('infinite'); }
         statPrimaryLabel.textContent = 'Dist'; statPrimaryVal.textContent = `${dist}m`;
         statSecondaryLabel.textContent = 'Best'; statSecondaryVal.textContent = `${bestDist}m`;
         generateInfiniteUntil(Math.floor(player.x / TILE) + 52);
@@ -4382,6 +4424,7 @@
       if (dist > bestDist) {
         bestDist = dist;
         storage.set('skyhop_best_dist', bestDist);
+        lbQueue('infinite');
       }
       statPrimaryLabel.textContent = 'Dist';
       statPrimaryVal.textContent = `${dist}m`;
@@ -8076,6 +8119,93 @@
       drawBubble(f.name, cx, cy - 58);
     }
   }
+
+  // --- Leaderboard (Infinite and Lava Run only) ---
+  // Paste your Firebase Realtime Database address between the quotes, with no / at the end
+  const LEADERBOARD_URL = 'https://hoppy-1ec7d-default-rtdb.firebaseio.com';
+  // the address depends on the region the database was created in, so check which one answers
+  const LB_ADDRESSES = [LEADERBOARD_URL, 'https://hoppy-1ec7d-default-rtdb.europe-west1.firebasedatabase.app'];
+  let lbFound = null;
+  async function lbUrl() {
+    if (lbFound) return lbFound;
+    for (const u of LB_ADDRESSES) {
+      try { const res = await fetch(`${u}/scores/infinite.json?shallow=true`); if (res.ok || res.status === 401) return (lbFound = u); } catch {}
+    }
+    return LEADERBOARD_URL;
+  }
+  let lbId = storage.get('hoppy_lb_id', null);
+  if (!lbId) { lbId = Math.random().toString(36).slice(2, 12); storage.set('hoppy_lb_id', lbId); }
+  const lbName = () => storage.get('hoppy_name', '').trim().slice(0, 12) || storage.get('hoppy_lb_name', '') || storage.get('hoppy_account', null)?.name?.slice(0, 12) || 'Player-' + lbId.slice(0, 4);
+  const lbTimers = {};
+  let lbBoard = 'infinite';
+  const lbBest = b => b === 'infinite' ? bestDist : bestFor(b.slice(5));
+  async function lbSend(board) {
+    const score = lbBest(board);
+    if (!LEADERBOARD_URL || !score) return;
+    try { await fetch(`${await lbUrl()}/scores/${board}/${lbId}.json`, { method: 'PUT', body: JSON.stringify({ name: lbName(), score }) }); } catch {}
+  }
+  // waits a few seconds so a long run does not send on every step
+  function lbQueue(board) {
+    if (!lbTimers[board]) lbTimers[board] = setTimeout(() => { lbTimers[board] = 0; lbSend(board); }, 5000);
+  }
+  // returns every player's score, best first, or null if offline / not set up
+  async function lbRows(board) {
+    if (!LEADERBOARD_URL) return null;
+    try {
+      await lbSend(board);
+      const res = await fetch(`${await lbUrl()}/scores/${board}.json?orderBy="score"&limitToLast=5000`);
+      if (!res.ok) return null;
+      return Object.entries(await res.json() || {}).map(([id, r]) => ({ id, name: r.name, score: Number(r.score) })).sort((a, b) => b.score - a.score);
+    } catch { return null; }
+  }
+  const lbMyRank = rows => { const i = rows ? rows.findIndex(r => r.id === lbId) : -1; return i < 0 ? 'No rank yet' : `Rank #${i + 1}`; };
+  let lbAsk = 0;
+  async function lbShow(board) {
+    lbBoard = board;
+    const ask = ++lbAsk;
+    const list = document.getElementById('lbList'), note = document.getElementById('lbNote'), diff = document.getElementById('lbDiff');
+    const inf = board === 'infinite';
+    if (!inf) diff.value = board.slice(5);
+    const runBoard = 'lava-' + diff.value;
+    diff.style.display = inf ? 'none' : '';
+    document.getElementById('lbTabInf').classList.toggle('active', inf);
+    document.getElementById('lbTabRun').classList.toggle('active', !inf);
+    document.getElementById('lbMyInf').textContent = `${lbBest('infinite')}m`;
+    document.getElementById('lbMyRun').textContent = `${lbBest(runBoard)}m`;
+    document.getElementById('lbRankInf').textContent = document.getElementById('lbRankRun').textContent = '…';
+    list.textContent = ''; note.textContent = 'Loading…';
+    const [infRows, runRows] = await Promise.all([lbRows('infinite'), lbRows(runBoard)]);
+    if (ask !== lbAsk) return;
+    document.getElementById('lbRankInf').textContent = lbMyRank(infRows);
+    document.getElementById('lbRankRun').textContent = lbMyRank(runRows);
+    let rows = inf ? infRows : runRows;
+    note.textContent = rows ? (rows.length ? `${rows.length} player${rows.length === 1 ? '' : 's'}` : 'No scores yet. Be the first!')
+      : LEADERBOARD_URL ? 'Could not connect. Showing your best only.' : 'Online leaderboard is not set up yet, so other players cannot show.';
+    const online = !!rows;
+    if (!rows) rows = lbBest(board) ? [{ id: lbId, name: lbName(), score: lbBest(board) }] : [];
+    const frag = document.createDocumentFragment();
+    rows.forEach((r, i) => {
+      const li = document.createElement('li');
+      li.className = (online && i < 3 ? 'top' + (i + 1) : '') + (r.id === lbId ? ' me' : '');
+      [['lb-rank', online ? i + 1 : '–'], ['lb-name', String(r.name).slice(0, 12)], ['lb-score', `${r.score}m`]].forEach(([cls, text]) => {
+        const el = document.createElement('span'); el.className = cls; el.textContent = text; li.appendChild(el);
+      });
+      frag.appendChild(li);
+    });
+    list.appendChild(frag);
+  }
+  const lbOpen = () => {
+    openModal('modalBoard');
+    lbShow(mode === 'run' ? 'lava-' + runKey() : 'infinite');
+  };
+  document.getElementById('btnBoard').addEventListener('click', lbOpen);
+  document.getElementById('lbTabInf').addEventListener('click', () => lbShow('infinite'));
+  document.getElementById('lbTabRun').addEventListener('click', () => lbShow('lava-' + document.getElementById('lbDiff').value));
+  document.getElementById('lbDiff').addEventListener('change', e => lbShow('lava-' + e.target.value));
+  // a new name also updates it on the leaderboard
+  document.getElementById('mpName').addEventListener('change', () => {
+    ['infinite', 'lava-easy', 'lava-medium', 'lava-hard', 'lava-climb-easy', 'lava-climb-medium', 'lava-climb-hard'].forEach(lbSend);
+  });
 
   // --- Init ---
   // --- Google sign-in: uses the Google accounts already signed in to Chrome ---
